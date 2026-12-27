@@ -139,7 +139,21 @@ function startMetadataMonitoring(url, redirectCount = 0) {
 }
 
 // IPC Listener to restart and install
-const { ipcMain } = require('electron');
+const { ipcMain, dialog } = require('electron');
+const { pathToFileURL } = require('node:url');
+const { scanWallpapers } = require('./wallpapers.cjs');
+
+ipcMain.handle('choose-wallpapers', async event => {
+    if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame ||
+        event.senderFrame.url !== pathToFileURL(path.join(__dirname, 'index.html')).href) return null;
+    const result = await dialog.showOpenDialog(win, {
+        title: 'Choose Wallpaper Engine library (431960) or project folder',
+        properties: ['openDirectory']
+    });
+    if (result.canceled) return null;
+    return scanWallpapers(result.filePaths[0]);
+});
+
 ipcMain.on('restart_app', () => {
     autoUpdater.quitAndInstall();
 });

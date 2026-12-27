@@ -1,9 +1,10 @@
+import { connectEqualizer } from './equalizer.js';
 import { canvas, player as playerElement } from './ui.js';
 
 const audioPlayer = document.getElementById('audioPlayer');
 let canvasCtx;
 let audioContext, analyser, gainNode, sourceNode, dataArray, animationFrameId;
-let equalizerEnabled = true;
+let visualizerEnabled = true;
 let visualizerMode = 'wave'; // 'wave', 'circular', 'bars'
 let cachedPrimaryRGB = '139, 92, 246';
 let lastColorUpdate = 0;
@@ -25,28 +26,51 @@ function setupVisualizer() {
         gainNode = audioContext.createGain();
         gainNode.gain.value = 0.95; // Provide 5% headroom to prevent clipping
 
-        sourceNode.connect(analyser);
+        connectEqualizer(audioContext, sourceNode, analyser);
         analyser.connect(gainNode);
         gainNode.connect(audioContext.destination);
         dataArray = new Uint8Array(analyser.frequencyBinCount);
-        animateVisualizer();
+        syncVisualizer();
     } catch (e) {
         console.error("Could not initialize Web Audio API.", e);
     }
 }
 
-function animateVisualizer() {
-    animationFrameId = requestAnimationFrame(animateVisualizer);
-    if (!equalizerEnabled || !analyser || !canvasCtx) {
-        if (canvasCtx) {
-            canvasCtx.save();
-            canvasCtx.setTransform(1, 0, 0, 1, 0, 0);
-            canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
-            canvasCtx.restore();
-        }
+function syncVisualizer() {
+    if (!canvasCtx || !dataArray) return;
+    if (visualizerEnabled && !audioPlayer.paused && !document.hidden) {
+        if (animationFrameId == null) animationFrameId = requestAnimationFrame(animateVisualizer);
         return;
     }
 
+    cancelAnimationFrame(animationFrameId);
+    animationFrameId = null;
+    canvasCtx.save();
+    canvasCtx.setTransform(1, 0, 0, 1, 0, 0);
+    canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+    canvasCtx.restore();
+    resetPulse();
+}
+
+function resetPulse() {
+    pulseIntensity = 0;
+    for (const id of ['image-bg', 'video-bg']) {
+        const element = document.getElementById(id);
+        if (!element) continue;
+        for (const property of ['transform', 'filter']) {
+            if (element.style.getPropertyPriority(property) === 'important') {
+                element.style.removeProperty(property);
+            }
+        }
+    }
+}
+
+audioPlayer.addEventListener('play', syncVisualizer);
+audioPlayer.addEventListener('pause', syncVisualizer);
+document.addEventListener('visibilitychange', syncVisualizer);
+
+function animateVisualizer() {
+    animationFrameId = requestAnimationFrame(animateVisualizer);
     const dpr = Math.min(window.devicePixelRatio || 1, 2); // Cap DPR at 2.0 for performance on high-end mobile screens
     const logicalW = canvas.width / dpr;
     const logicalH = canvas.height / dpr;
@@ -74,7 +98,7 @@ function animateVisualizer() {
     // Use logical height for visible center calculation
     const headerH = 140;
     const footerH = isCollapsed ? 70 : 160;
-    const visibleCenterY = headerH + (logicalH - headerH - footerH) / 2;
+    const visibleCenterY = document.body.classList.contains('immersive') ? logicalH / 2 : headerH + (logicalH - headerH - footerH) / 2;
 
     if (visualizerMode === 'circular') {
         drawCircularVisualizer(primaryRgb, visibleCenterY, logicalW, logicalH);
@@ -115,16 +139,6 @@ function animateVisualizer() {
         if (vidBg) {
             vidBg.style.setProperty('transform', transform, 'important');
             vidBg.style.setProperty('filter', filter, 'important');
-        }
-    } else {
-        // Reset if disabled
-        const imgBg = document.getElementById('image-bg');
-        const vidBg = document.getElementById('video-bg');
-        if (imgBg) {
-            imgBg.style.filter = '';
-            // Don't reset transform here because parallax uses it, 
-            // but we can remove the extra scale if needed. 
-            // For now, simplicity:
         }
     }
 
@@ -243,31 +257,28 @@ function drawBarVisualizer(primaryRgb, baseline, logicalW, logicalH) {
     }
 }
 
-function toggleEqualizer(toggleEqBtn) {
+function cycleVisualizer(toggleEqBtn, requested) {
     const modes = ['wave', 'circular', 'bars', 'off'];
     let currentIndex = modes.indexOf(visualizerMode);
-    if (!equalizerEnabled) currentIndex = 3;
+    if (!visualizerEnabled) currentIndex = 3;
 
     const nextIndex = (currentIndex + 1) % modes.length;
-    const nextMode = modes[nextIndex];
+    const nextMode = modes.includes(requested) ? requested : modes[nextIndex];
+    document.getElementById('spectrum').value = nextMode;
+    localStorage.setItem('visualizer_mode', nextMode);
 
     if (nextMode === 'off') {
-        equalizerEnabled = false;
+        visualizerEnabled = false;
         visualizerMode = 'wave';
         toggleEqBtn.classList.remove('accent-bg');
         toggleEqBtn.classList.add('bg-gray-600');
-        if (canvasCtx) {
-            canvasCtx.save();
-            canvasCtx.setTransform(1, 0, 0, 1, 0, 0);
-            canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
-            canvasCtx.restore();
-        }
     } else {
-        equalizerEnabled = true;
+        visualizerEnabled = true;
         visualizerMode = nextMode;
         toggleEqBtn.classList.add('accent-bg');
         toggleEqBtn.classList.remove('bg-gray-600');
     }
+    syncVisualizer();
 }
 
 function setVolume(volumeSlider) {
@@ -308,13 +319,13 @@ function setVisualizerMode(mode) {
 
 function setPulseEnabled(enabled) {
     pulseEnabled = enabled;
+    if (!enabled) resetPulse();
 }
 
 export {
     audioPlayer,
     setupVisualizer,
-    animateVisualizer,
-    toggleEqualizer,
+    cycleVisualizer,
     setVolume,
     setProgressOnAudio,
     handleParallax,

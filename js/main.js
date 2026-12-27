@@ -1,13 +1,18 @@
+import { initSettings } from './settings.js';
+import { createRadio } from './radio.js';
+import { initEqualizer } from './equalizer.js';
 import * as db from './db.js';
 import * as ui from './ui.js';
 import * as player from './player.js';
+import { builtInRadioStations } from './stations.js';
+import { loadSavedBackground, handleBgUpload, openBgModalAndLoadImages } from './backgrounds.js';
 
+let radio;
 let playlist = [];
 let currentIndex = -1;
 let currentRadioIndex = -1;
 let isPlaying = false;
 let currentMode = 'playlist';
-let colorThief;
 let favoriteStations = JSON.parse(localStorage.getItem('fav_stations') || '[]');
 let showOnlyFavorites = false;
 
@@ -26,52 +31,6 @@ function getRadioViewIndex() {
     return visibleList.findIndex(s => s.name === currentStation?.name);
 }
 
-const builtInBacks = [
-    'back/1.png',
-    'back/11.jpg',
-    'back/12.jpg',
-    'back/13.jpg',
-    'back/14.jpg',
-    'back/36.jpg',
-    'back/37.jpg',
-    'back/9.jpg',
-    'back/44.gif',
-    'back/45.gif',
-    'back/48.gif',
-    'back/49.gif',
-];
-
-const builtInRadioStations = [
-    { name: "Ambient Record", genre: "Ambient", streamUrl: "https://radiorecord.hostingradio.ru/ambient96.aacp" },
-    { name: "Lofi Box", genre: "Chill / Lofi", streamUrl: "https://boxradio-edge-00.streamafrica.net/lofi" },
-    { name: "Synthwave", genre: "Electronic", streamUrl: "https://synthwave.stream.laut.fm/synthwave" },
-    { name: "Record Mashup", genre: "Mashup", streamUrl: "https://radiorecord.hostingradio.ru/mix96.aacp" },
-    { name: "Fantasy Radio", genre: "Medieval / Folk", streamUrl: "https://stream.laut.fm/fantasyradio", electronOnly: true, noMetadata: true },
-    { name: "Deep House", genre: "House", streamUrl: "https://radiorecord.hostingradio.ru/deep96.aacp" },
-    { name: "Like POP", genre: "Pop Hits", streamUrl: "https://likeradiostream.com/likepop" },
-    { name: "Rock Record", genre: "Rock", streamUrl: "https://radiorecord.hostingradio.ru/rock96.aacp" },
-    { name: "Phonk Record", genre: "Phonk", streamUrl: "https://radiorecord.hostingradio.ru/phonk96.aacp" },
-    { name: "Rap Hits", genre: "Rap / Hip-Hop", streamUrl: "https://radiorecord.hostingradio.ru/rap96.aacp" },
-    { name: "Gothic Radio", genre: "Ethnic / Metal", streamUrl: "https://pub0202.101.ru:8443/stream/pro/aac/64/405", noMetadata: true },
-    { name: "DFM Rap", genre: "Rap / Hip-Hop", streamUrl: "https://dfm-dfmrap.hostingradio.ru/dfmrap96.aacp", noMetadata: true },
-    { name: "DNB Record", genre: "DnB", streamUrl: "https://radiorecord.hostingradio.ru/drumhits96.aacp" },
-    { name: "DNB Liquid", genre: "Liquid DnB", streamUrl: "https://radiorecord.hostingradio.ru/liquidfunk96.aacp" },
-    { name: "Jazz Radio", genre: "Classic Jazz", streamUrl: "https://jazzradio.ice.infomaniak.ch/jazzradio-high.mp3", noMetadata: true },
-    { name: "Chillout", genre: "Chillout / Lounge", streamUrl: "https://radiorecord.hostingradio.ru/chil96.aacp" },
-    { name: "Techno Record", genre: "Techno", streamUrl: "https://radiorecord.hostingradio.ru/techno96.aacp" },
-    { name: "Future House", genre: "Future House", streamUrl: "https://radiorecord.hostingradio.ru/fut96.aacp" }
-];
-
-const particleThemes = [
-    { name: 'Accent', type: 'dynamic' },
-    { name: 'Ocean', particle_color: '#89D4CF', line_color: '#7A6CCF' },
-    { name: 'Sunset', particle_color: '#FFB88C', line_color: '#DE6262' },
-    { name: 'Forest', particle_color: '#56AB2F', line_color: '#A8E063' },
-    { name: 'Synthwave', particle_color: '#F472B6', line_color: '#5EEAD4' },
-    { name: 'Fire', particle_color: '#ff4800', line_color: '#ff8c00' },
-    { name: 'White', particle_color: '#ffffff', line_color: '#ff0000' }
-];
-
 function setMode(view) {
     // view can be: 'playlist', 'main', 'radio'
     document.body.classList.remove('state-playlist', 'state-main', 'state-radio');
@@ -84,10 +43,6 @@ function setMode(view) {
     ui.modeRadioBtn.classList.toggle('bg-gray-700', view !== 'radio');
 
     localStorage.setItem('player_view', view);
-    if (view !== 'radio' && window.electronAPI && window.electronAPI.stopMetadata) {
-        window.electronAPI.stopMetadata();
-    }
-
     // For internal logic, currentMode tracks what kind of item is playing
     // but the view tracks what is visible.
     ui.updateActiveTrackUI(currentIndex, getRadioViewIndex(), isPlaying, currentMode);
@@ -103,15 +58,15 @@ function setPlayingState(playing) {
 function playTrack(index) {
     if (index < 0 || index >= playlist.length) return;
     player.setupVisualizer();
-    if (window.electronAPI && window.electronAPI.stopMetadata) {
-        window.electronAPI.stopMetadata();
-    }
+    radio?.stop();
+    radio = null;
     currentMode = 'playlist'; // Set playback mode
     currentIndex = index;
     currentRadioIndex = -1;
     const trackInfo = playlist[currentIndex];
 
     db.getTrackFileFromDB(trackInfo.id, (file) => {
+        if (currentMode !== 'playlist' || playlist[currentIndex] !== trackInfo) return;
         const audioURL = URL.createObjectURL(file);
         if (player.audioPlayer.src.startsWith('blob:')) URL.revokeObjectURL(player.audioPlayer.src);
 
@@ -152,39 +107,28 @@ function playRadioStation(index, shouldSyncWheel = true, autoPlay = true, enable
     currentIndex = -1;
     const station = builtInRadioStations[index];
 
-    player.audioPlayer.src = station.streamUrl;
+    radio?.stop();
+    if (player.audioPlayer.src.startsWith('blob:')) {
+        player.audioPlayer.pause();
+        URL.revokeObjectURL(player.audioPlayer.src);
+    }
+    radio = createRadio(player.audioPlayer, station, (message, active) => {
+        ui.currentTrackArtist.textContent = message;
+        setPlayingState(active);
+    });
     ui.currentTrackTitle.textContent = station.name;
     ui.currentTrackArtist.textContent = station.genre;
     ui.currentTrackArt.src = "https://placehold.co/64x64/1f2937/4b5563?text=Radio";
     ui.progressWrapper.classList.add('hidden');
     ui.player.classList.remove('translate-y-full');
-    if (window.electronAPI && window.electronAPI.startMetadata && !station.noMetadata) {
-        window.electronAPI.startMetadata(station.streamUrl);
-    } else if (window.electronAPI && window.electronAPI.stopMetadata) {
-        window.electronAPI.stopMetadata();
-    }
-
     if (shouldSyncWheel) {
         const visibleList = getFilteredRadioList();
         const viewIndex = visibleList.findIndex(s => s.name === station.name);
         if (viewIndex > -1) ui.syncRadioWheel(viewIndex, true, enableSound);
     }
 
-    if (autoPlay) {
-        player.audioPlayer.play().catch(e => {
-            if (e.name !== 'AbortError') {
-                ui.currentTrackArtist.textContent = "Station Unavailable";
-                console.error("Radio playback error:", e);
-            }
-        });
-    } else {
-        setPlayingState(false);
-    }
-
-    // Handle stream errors
-    player.audioPlayer.onerror = () => {
-        if (currentMode === 'radio') ui.currentTrackArtist.textContent = "Stream Error / Offline";
-    };
+    if (autoPlay) radio.start();
+    else setPlayingState(false);
 
     if ('mediaSession' in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -196,13 +140,14 @@ function playRadioStation(index, shouldSyncWheel = true, autoPlay = true, enable
                 { src: 'https://placehold.co/128x128/1f2937/4b5563?text=Radio', sizes: '128x128', type: 'image/png' },
             ]
         });
-        navigator.mediaSession.setActionHandler('play', () => player.audioPlayer.play());
-        navigator.mediaSession.setActionHandler('pause', () => player.audioPlayer.pause());
+        navigator.mediaSession.setActionHandler('play', () => {
+            player.setupVisualizer();
+            radio?.start();
+        });
+        navigator.mediaSession.setActionHandler('pause', () => radio?.stop());
         navigator.mediaSession.setActionHandler('previoustrack', playPrev);
         navigator.mediaSession.setActionHandler('nexttrack', playNext);
-        navigator.mediaSession.setActionHandler('seekto', (details) => {
-            if (details.seekTime) player.audioPlayer.currentTime = details.seekTime;
-        });
+        navigator.mediaSession.setActionHandler('seekto', null);
     }
 
     localStorage.setItem('last_station_name', station.name);
@@ -319,6 +264,7 @@ function togglePlayPause() {
         if (currentRadioIndex === -1) return;
     }
     player.setupVisualizer(); // Ensure AudioContext is active on user gesture
+    if (radio) return radio.active ? radio.stop() : radio.start();
     isPlaying ? player.audioPlayer.pause() : player.audioPlayer.play();
 }
 
@@ -388,208 +334,11 @@ function handleFiles(event) {
     ui.audioUpload.value = null;
 }
 
-function rgbStringToHex(rgbString) {
-    if (!rgbString) return '#ffffff';
-    const rgb = rgbString.match(/\d+/g).map(Number);
-    return "#" + ((1 << 24) + (rgb[0] << 16) + (rgb[1] << 8) + rgb[2]).toString(16).slice(1);
-}
-
-function deactivateParticlesBackground() {
-    const particlesContainer = document.getElementById('particles-js');
-    if (window.pJSDom && window.pJSDom.length > 0) {
-        window.pJSDom[0].pJS.fn.vendors.destroypJS();
-        window.pJSDom = [];
-    }
-    particlesContainer.style.display = 'none';
-    particlesContainer.classList.remove('light-theme');
-    ui.imageBg.style.display = 'block';
-    ui.videoBg.style.display = 'none';
-    ui.videoBg.pause();
-    ui.videoBg.src = "";
-}
-
-function activateParticlesDark() {
-    deactivateParticlesBackground();
-    const particlesContainer = document.getElementById('particles-js');
-    particlesContainer.style.display = 'block';
-    ui.imageBg.style.display = 'none';
-
-    const randomTheme = particleThemes[Math.floor(Math.random() * particleThemes.length)];
-    let particleColor, lineColor;
-    if (randomTheme.type === 'dynamic') {
-        const primaryRgb = getComputedStyle(document.documentElement).getPropertyValue('--primary-color-rgb');
-        particleColor = rgbStringToHex(primaryRgb);
-        lineColor = particleColor;
-    } else {
-        particleColor = randomTheme.particle_color;
-        lineColor = randomTheme.line_color;
-    }
-
-    particlesJS('particles-js', {
-        particles: {
-            number: { value: 120, density: { enable: true, value_area: 800 } },
-            color: { value: particleColor },
-            shape: { type: "circle" },
-            opacity: { value: 0.9, random: false },
-            size: { value: 4, random: true },
-            line_linked: { enable: true, distance: 150, color: lineColor, opacity: 0.8, width: 1 },
-            move: { enable: true, speed: 2, direction: "none", random: false, straight: false, out_mode: "out" }
-        },
-        interactivity: {
-            detect_on: "canvas",
-            events: { onhover: { enable: true, mode: "grab" }, onclick: { enable: true, mode: "push" } },
-            modes: { grab: { distance: 140, line_opacity: 1 }, push: { particles_nb: 4 } }
-        },
-        retina_detect: true
-    });
-    localStorage.setItem('background_image', 'particles_dark');
-    document.body.classList.add('no-blur');
-    ui.bgModal.classList.add('hidden');
-}
-
-function activateParticlesLight() {
-    deactivateParticlesBackground();
-    const particlesContainer = document.getElementById('particles-js');
-    particlesContainer.classList.add('light-theme');
-    particlesContainer.style.display = 'block';
-    ui.imageBg.style.display = 'none';
-
-    const particleColor = '#333333';
-    const lineColor = '#666666';
-
-    particlesJS('particles-js', {
-        particles: {
-            number: { value: 80, density: { enable: true, value_area: 800 } },
-            color: { value: particleColor },
-            shape: { type: "circle" },
-            opacity: { value: 0.8, random: false },
-            size: { value: 3, random: true },
-            line_linked: { enable: true, distance: 150, color: lineColor, opacity: 0.7, width: 1 },
-            move: { enable: true, speed: 2, direction: "none", random: false, straight: false, out_mode: "out" }
-        },
-        interactivity: {
-            detect_on: "canvas",
-            events: { onhover: { enable: true, mode: "grab" }, onclick: { enable: true, mode: "push" } },
-            modes: { grab: { distance: 140, line_opacity: 1 }, push: { particles_nb: 4 } }
-        },
-        retina_detect: true
-    });
-    localStorage.setItem('background_image', 'particles_light');
-    document.body.classList.add('no-blur');
-    ui.bgModal.classList.add('hidden');
-}
-
-function openBgModalAndLoadImages() {
-    ui.displayBackgrounds(builtInBacks, selectBackground, activateParticlesDark, activateParticlesLight);
-    ui.bgModal.classList.remove('hidden');
-}
-
-function updateAccentColor(imageDataUrl) {
-    const tempImg = new Image();
-    tempImg.crossOrigin = "Anonymous";
-    tempImg.src = imageDataUrl;
-    tempImg.onload = () => {
-        try {
-            const palette = colorThief.getPalette(tempImg, 3);
-            let bestColor = palette[0], maxVibrancy = 0;
-            palette.forEach(color => {
-                const [r, g, b] = color;
-                const avg = (r + g + b) / 3;
-                const saturation = Math.sqrt(Math.pow(r - avg, 2) + Math.pow(g - avg, 2) + Math.pow(b - avg, 2));
-                const vibrancy = saturation + Math.max(r, g, b);
-                if (vibrancy > maxVibrancy && saturation > 30) {
-                    maxVibrancy = vibrancy;
-                    bestColor = color;
-                }
-            });
-            const primaryRgb = bestColor.join(', ');
-            const secondaryRgb = (palette[1] || bestColor).join(', ');
-            document.documentElement.style.setProperty('--primary-color-rgb', primaryRgb);
-            document.documentElement.style.setProperty('--secondary-color-rgb', secondaryRgb);
-        } catch (e) {
-            console.error("ColorThief error:", e);
-            document.documentElement.style.setProperty('--primary-color-rgb', '139, 92, 246');
-            document.documentElement.style.setProperty('--secondary-color-rgb', '219, 39, 119');
-        }
-    };
-    tempImg.onerror = () => {
-        document.documentElement.style.setProperty('--primary-color-rgb', '139, 92, 246');
-        document.documentElement.style.setProperty('--secondary-color-rgb', '219, 39, 119');
-    }
-}
-
-function selectBackground(url, type = 'image', fileToSave = null) {
-    deactivateParticlesBackground();
-
-    if (fileToSave) {
-        localStorage.setItem('background_image', 'custom_db');
-        db.saveBackgroundToDB(fileToSave, type);
-    } else if (url && !url.startsWith('blob:')) {
-        // Only save to localStorage if it's a built-in path, not a blob URL from DB
-        localStorage.setItem('background_image', url);
-    }
-
-    localStorage.setItem('background_type', type);
-    document.body.classList.remove('no-blur');
-
-    if (type === 'video') {
-        ui.imageBg.style.display = 'none';
-        ui.videoBg.style.display = 'block';
-        if (ui.videoBg.src.startsWith('blob:')) URL.revokeObjectURL(ui.videoBg.src);
-        ui.videoBg.src = url;
-        ui.videoBg.play().catch(e => console.warn("Video play failed:", e));
-    } else {
-        ui.videoBg.style.display = 'none';
-        ui.videoBg.pause();
-        ui.imageBg.style.display = 'block';
-        ui.imageBg.style.backgroundImage = `url('${url}')`;
-        updateAccentColor(url);
-    }
-    ui.bgModal.classList.add('hidden');
-}
-
-function loadSavedBackground() {
-    const savedBg = localStorage.getItem('background_image');
-    const savedType = localStorage.getItem('background_type') || 'image';
-
-    if (savedBg === 'particles_dark') {
-        activateParticlesDark();
-    } else if (savedBg === 'particles_light') {
-        activateParticlesLight();
-    } else if (savedBg === 'custom_db') {
-        db.getBackgroundFromDB((res) => {
-            if (res && res.file) {
-                const url = URL.createObjectURL(res.file);
-                selectBackground(url, res.type);
-            } else {
-                // Fallback if DB is empty
-                const randomBg = builtInBacks[Math.floor(Math.random() * builtInBacks.length)];
-                selectBackground(randomBg, 'image');
-            }
-        });
-    } else if (savedBg) {
-        selectBackground(savedBg, savedType);
-    } else {
-        const randomBg = builtInBacks[Math.floor(Math.random() * builtInBacks.length)];
-        selectBackground(randomBg, 'image');
-    }
-}
-
-function handleBgUpload(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const isVideo = file.type.startsWith('video/');
-    const url = URL.createObjectURL(file);
-    selectBackground(url, isVideo ? 'video' : 'image', file);
-}
-
 window.addEventListener('DOMContentLoaded', () => {
-    if (typeof ColorThief !== 'undefined') {
-        colorThief = new ColorThief();
-    }
 
     if (window.electronAPI && window.electronAPI.onMetadataUpdated) {
         window.electronAPI.onMetadataUpdated((fullTitle) => {
+            if (!radio?.playing) return;
             const parts = fullTitle.split(' - ');
             if (parts.length >= 2) {
                 ui.currentTrackTitle.textContent = parts[1].trim();
@@ -634,7 +383,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (lastIndex > -1) {
             console.log('Auto-playing last station:', lastStationName);
             setTimeout(() => {
-                playRadioStation(lastIndex, true, false, false);
+                if (!radio && currentIndex === -1) playRadioStation(lastIndex, true, false, false);
             }, 100);
         }
     }
@@ -683,14 +432,15 @@ window.addEventListener('DOMContentLoaded', () => {
     });
 
     ui.audioUpload.addEventListener('change', handleFiles);
-    ui.toggleEqBtn.addEventListener('click', () => player.toggleEqualizer(ui.toggleEqBtn));
+    initEqualizer();
+    ui.toggleEqBtn.addEventListener('click', () => player.cycleVisualizer(ui.toggleEqBtn));
     ui.togglePlaylistBtn.addEventListener('click', () => {
         const currentView = ['playlist', 'main', 'radio'].find(v => document.body.classList.contains(`state-${v}`));
         let nextMode = currentView === 'playlist' ? 'main' : 'playlist';
         setMode(nextMode);
     });
 
-    ui.changeBgBtn.addEventListener('click', openBgModalAndLoadImages);
+    initSettings({ openBgModalAndLoadImages, togglePlayPause, playNext, playPrev });
     ui.footerFavBtn.addEventListener('click', toggleFavorite);
     ui.toggleFavoritesBtn.addEventListener('click', () => {
         showOnlyFavorites = !showOnlyFavorites;
@@ -721,7 +471,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     // Touch events
     window.addEventListener('touchstart', (e) => {
-        if (e.target.closest('#player')) {
+        if (e.target.closest('#player, dialog, #ambient, #bgModal')) {
             startX = null;
             return;
         }
@@ -738,7 +488,7 @@ window.addEventListener('DOMContentLoaded', () => {
     // Mouse events (Drag-to-swipe)
     window.addEventListener('mousedown', (e) => {
         // Don't trigger on interactables or the FOOTER
-        if (e.target.closest('button, input, a, label, .track-item, #player')) {
+        if (e.target.closest('button, input, a, label, .track-item, #player, dialog, #ambient, #bgModal')) {
             isDragging = false;
             startX = null;
             return;
@@ -770,9 +520,9 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     player.audioPlayer.addEventListener('timeupdate', () => ui.updateProgress(player.audioPlayer));
-    player.audioPlayer.addEventListener('play', () => setPlayingState(true));
-    player.audioPlayer.addEventListener('pause', () => setPlayingState(false));
-    player.audioPlayer.addEventListener('ended', playNext);
+    player.audioPlayer.addEventListener('play', () => { if (!radio) setPlayingState(true); });
+    player.audioPlayer.addEventListener('pause', () => { if (!radio) setPlayingState(false); });
+    player.audioPlayer.addEventListener('ended', () => { if (!radio) playNext(); });
 
     ui.progressBar.addEventListener('input', () => player.setProgressOnAudio(ui.progressBar));
     ui.volumeSlider.addEventListener('input', () => player.setVolume(ui.volumeSlider));

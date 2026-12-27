@@ -487,6 +487,129 @@
             opacity: 1;
             filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.6));
         }
+        #eqPanel {
+            --accent: rgb(var(--primary-color-rgb));
+            --lit: color-mix(in srgb, var(--accent), white 44%);
+            width: min(94vw, 460px); max-width: 96vw; max-height: 92vh;
+            margin: auto; padding: clamp(12px, 4vw, 22px);
+            border: 1px solid #ffffff26; border-radius: 24px;
+            color: white; font: 14px system-ui, sans-serif; color-scheme: dark;
+            background: radial-gradient(ellipse at top left, rgba(var(--primary-color-rgb), .23), transparent 62%), #101017;
+            box-shadow: 0 18px 70px #0009; overscroll-behavior: contain;
+        }
+        #eqPanel::backdrop { background: #07061099; backdrop-filter: blur(5px); }
+        #eqPanel form { display: flex; justify-content: space-between; align-items: center; }
+        #eqTitle { font-size: 21px; letter-spacing: -.5px; }
+        #eqPanel button {
+            padding: 10px 18px; border-radius: 22px; background: var(--lit);
+            color: #100e18; font-weight: 700;
+        }
+        #eqPanel select {
+            width: 100%; margin: 18px 0; padding: 12px; font-size: 16px;
+            background: #ffffff0d; border: 1px solid #ffffff24; border-radius: 12px;
+        }
+        #eqPanel option { background: #20202b; }
+        #eqBands {
+            display: grid; grid-template-columns: repeat(10,minmax(0,1fr));
+            background: linear-gradient(#ffffff24,#ffffff24) center/100% 1px no-repeat;
+        }
+        #eqBands label {
+            display: grid; justify-items: center; align-items: center; gap: 10px;
+            grid-template-rows: 18px auto 18px; font: 600 12px system-ui;
+            font-variant-numeric: tabular-nums; color: #d3d1dd;
+        }
+        #eqBands output { color: var(--lit); font-size: 13px; }
+        #eqBands input {
+            writing-mode: vertical-lr; direction: rtl; touch-action: none;
+            width: 100%; min-width: 0; height: clamp(140px, 28vh, 250px);
+            cursor: ns-resize; margin: 0;
+            background: linear-gradient(to top, var(--accent), var(--lit) var(--level), #ffffff24 var(--level))
+                center/6px calc(100% - 14px) no-repeat;
+        }
+        #eqBands input:focus-visible { outline: 2px solid var(--lit); }
+        #eqBands input::-webkit-slider-thumb {
+            width: 19px; height: 14px; border-radius: 5px; background: white;
+            box-shadow: 0 0 0 2px var(--accent), 0 0 15px var(--accent);
+        }
+        #eqBands input::-moz-range-thumb {
+            width: 19px; height: 14px; border-radius: 5px; background: white;
+            box-shadow: 0 0 0 2px var(--accent), 0 0 15px var(--accent);
+        }
+        #eqUnits {
+            display: flex; justify-content: space-between; color: #bbb8c8;
+            font-size: 12px; margin-top: 15px; padding-top: 12px; border-top: 1px solid #ffffff20;
+        }
+        #settings {
+            margin: auto; width: min(94vw,420px); max-height: 90vh; padding: 20px;
+            border: 1px solid #ffffff24; border-radius: 22px; color-scheme: dark;
+            background: linear-gradient(145deg, rgba(var(--primary-color-rgb),.14), transparent 50%),#14141e;
+            color: white; font: 15px system-ui; overscroll-behavior: contain;
+        }
+        #settings::backdrop { background: #07061099; backdrop-filter: blur(6px); }
+        #settings form, #settings label, #bindings div {
+            display: flex; justify-content: space-between; align-items: center; min-height: 42px;
+        }
+        #settingsTitle { font-size: 22px; }
+        #settings h3 { margin: 18px 0 6px; font-size: 12px; text-transform: uppercase;
+            letter-spacing: .12em; color: color-mix(in srgb,rgb(var(--primary-color-rgb)),white 55%); }
+        #settings button, #settings select, #ambient button {
+            background: #ffffff10; padding: 8px 14px; border-radius: 12px; font-size: 14px;
+        }
+        #settings form button, #settings button.recording { background: rgb(var(--primary-color-rgb)); }
+        #settings option { background: #191925; }
+        #settings input { width: 21px; height: 21px; accent-color: rgb(var(--primary-color-rgb)); }
+        #keyHelp { color: #ccc9da; font-size: 13px; margin-bottom: 6px; }
+        #resetKeys { margin-top: 10px; }
+        #bgModal { z-index: 1200; }
+        body.immersive #app { max-width: none; box-shadow: none; }
+        body.immersive #app > :is(header,main,footer), body.immersive #bg-blur-overlay { display: none !important; }
+        #ambient {
+            position: fixed; inset: 0; z-index: 1500; text-align: center;
+            color: white; font-family: system-ui; text-shadow: 0 2px 18px #000;
+        }
+        #clockOptions summary { cursor: pointer; padding: 10px 0; }
+        #settings #opacity { width: 48%; }
+        #clockPreview { display: grid; place-content: center; height: 165px; border-radius: 16px;
+            background: radial-gradient(ellipse at top,rgba(var(--primary-color-rgb),.2),transparent), #090911; }
+        #ambientTime { position: absolute; inset: 7vh 0 auto; --unit: min(10vh, 12vw); }
+        #ambientTime.dial { top: 3vh; }
+        #clockPreview { --unit: min(40px, 9vw); }
+        #ambientTime, #clockPreview { --clockTint: color-mix(in srgb,rgb(var(--primary-color-rgb)),white 34%);
+            font-size: calc(var(--unit) * var(--scale)); font-variant-numeric: tabular-nums;
+            line-height: 1; text-align: center; filter: drop-shadow(0 2px 8px #000b); }
+        .clockFace { position: relative; display: inline-block; vertical-align: middle; }
+        .clockFace svg { height: .85em; width: auto; margin: auto; }
+        .longTime:not(.dial) .clockFace { font-size: .79em; }
+        .dial .clockFace svg { height: 2.75em; }
+        .clockAccent { color: rgb(var(--primary-color-rgb)); fill: currentColor; }
+        .clockFace small { position: absolute; left: 103%; bottom: 0; font-size: .19em; }
+        .clockDate { display: block; margin-top: .9em; font-size: max(11px,.23em); line-height: 1.3;
+            font-weight: 500; letter-spacing: .07em; text-transform: uppercase; }
+        #ambientInfo { position: absolute; inset: auto 6% 14%; overflow-wrap: anywhere; }
+        #ambientInfo strong { font-size: clamp(20px,4vh,44px); }
+        #ambientInfo p { font-size: clamp(15px,2.4vh,28px); }
+        #ambient nav { position: absolute; bottom: 3%; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 8px; white-space: nowrap; padding: 6px; border-radius: 16px;
+            background: #090915bb; transition: opacity .3s; }
+        #ambient.quiet { cursor: none; }
+        #ambient.clean :is(time, #ambientInfo) { display: none; }
+        #ambient.quiet nav { opacity: 0; pointer-events: none; }
+        #weLibrary { margin: auto; width: min(94vw, 580px); max-height: 88vh; overflow: auto;
+            padding: 18px; border-radius: 20px; color: white; font: 15px system-ui; background: #171721; }
+        #weLibrary::backdrop { background: #05050aca; }
+        #weLibrary form { display: flex; align-items: center; justify-content: space-between; }
+        #weStatus { color: #ceccdb; margin: 14px 0; font-size: 14px; }
+        #weItems { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(145px,100%),1fr)); gap: 12px; }
+        #weItems button { background: #ffffff0d; overflow: hidden; border-radius: 12px;
+            padding-bottom: 10px; text-align: left; overflow-wrap: anywhere; }
+        #weItems button:hover { outline: 2px solid rgb(var(--primary-color-rgb)); }
+        #weItems img, #weItems video { width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #080811; }
+        #weItems span { display: block; padding: 8px 10px 0; }
+        #weItems small { padding-left: 10px; color: #bbb9cb; }
+        #weChoose, #weBrowse, #weLibrary form button { padding: 10px; border-radius: 10px;
+            background: rgb(var(--primary-color-rgb)); color: white; font: 600 14px system-ui; }
+        #weChoose { margin: 10px 16px 0; }
+        #weBrowse { margin-top: 16px; }
     </style>
 </head>
 
@@ -506,6 +629,8 @@
                     class="accent-bg text-white font-bold py-2 px-5 rounded-full transition-colors">My Music</button>
                 <button id="modeRadioBtn"
                     class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-5 rounded-full transition-colors">Radio</button>
+                <button id="openEq" aria-label="Equalizer" aria-haspopup="dialog"
+                    class="accent-bg text-white font-bold py-2 px-4 rounded-full">EQ</button>
             </div>
             <div class="flex justify-center items-center gap-2 flex-wrap">
                 <button id="togglePlaylistBtn" title="Toggle Playlist"
@@ -519,7 +644,7 @@
                 </label>
                 <input type="file" id="audioUpload" accept="audio/*" multiple class="hidden">
 
-                <button id="toggleEqBtn" title="Toggle Equalizer"
+                <button id="toggleEqBtn" title="Cycle visualizer / off"
                     class="accent-bg text-white font-bold py-3 px-4 rounded-full transition-colors flex-shrink-0">
                     <i class="fas fa-wave-square"></i>
                 </button>
@@ -527,9 +652,9 @@
                     class="accent-bg text-white font-bold py-3 px-4 rounded-full transition-colors flex-shrink-0">
                     <i class="fas fa-heart"></i>
                 </button>
-                <button id="changeBgBtn" title="Change Background"
+                <button id="changeBgBtn" title="Settings" aria-label="Settings"
                     class="accent-bg text-white font-bold py-3 px-4 rounded-full transition-colors flex-shrink-0">
-                    <i class="fas fa-image"></i>
+                    <i class="fas fa-gear"></i>
                 </button>
             </div>
         </header>
@@ -604,17 +729,7 @@
                 </label>
                 <input type="file" id="bgUpload" accept="image/*,video/*" class="hidden">
             </div>
-            <div class="p-4 border-b border-gray-700">
-                <label class="flex items-center justify-between cursor-pointer">
-                    <span class="text-sm font-semibold">Pulse</span>
-                    <div class="relative inline-block w-10 h-6 transition duration-200 ease-in-out">
-                        <input type="checkbox" id="pulseToggle" class="sr-only peer">
-                        <div
-                            class="w-10 h-6 bg-gray-700 rounded-full peer-checked:bg-green-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full">
-                        </div>
-                    </div>
-                </label>
-            </div>
+            <button id="weChoose" hidden>Wallpaper Engine · Choose folder</button>
             <div id="bgGrid" class="grid grid-cols-3 gap-2 p-4 overflow-y-auto"></div>
             <div class="p-4 border-t border-gray-700">
                 <button id="closeBgModal"
@@ -636,6 +751,68 @@
 
     <script src="js/particles.min.js"></script>
     <script src="js/main.js" type="module"></script>
+    <dialog id="weLibrary" aria-labelledby="weTitle">
+        <form method="dialog"><strong id="weTitle">Wallpaper Engine</strong><button>Close</button></form>
+        <p id="weStatus" role="status"></p>
+        <div id="weItems"></div>
+        <button id="weBrowse">Choose another folder</button>
+    </dialog>
+    <dialog id="eqPanel" aria-labelledby="eqTitle">
+        <form method="dialog"><strong id="eqTitle">Equalizer</strong><button>Done</button></form>
+        <select aria-label="EQ preset"></select>
+        <div id="eqBands"></div>
+        <div id="eqUnits"><span>Frequency · Hz</span><span>Gain · −12 to +12 dB</span></div>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settingsTitle">
+        <form method="dialog"><strong id="settingsTitle">Settings</strong><button>Done</button></form>
+        <h3>Appearance</h3>
+        <button id="chooseBg">Background ›</button>
+        <label>Visualizer<select id="spectrum">
+            <option value="wave">Wave</option><option value="circular">Circular</option>
+            <option value="bars">Bars</option><option value="off">Off</option>
+        </select></label>
+        <label>Background pulse<input type="checkbox" id="pulseToggle"></label>
+        <section id="desktopOptions" hidden>
+            <h3>Ambient mode</h3>
+            <label>Enable Ambient<input type="checkbox" id="enabled"></label>
+            <label>Show clock<input type="checkbox" id="clock"></label>
+            <details id="clockOptions">
+                <summary>Clock design</summary>
+                <time id="clockPreview"></time>
+                <label>Format<select id="format">
+                    <option value="time">Time</option><option value="date">Time + date</option>
+                    <option value="analog">Analog</option>
+                </select></label>
+                <label>Style<select id="face">
+                    <option value="dots">Dot Matrix</option><option value="pixel">Pixel</option>
+                    <option value="digital">Digital</option><option value="minimal">Minimal</option>
+                    <option value="bold">Bold</option><option value="classic">Classic</option>
+                </select></label>
+                <label>Size<select id="size"><option value="0.8">Small</option><option value="1">Medium</option><option value="1.25">Large</option></select></label>
+                <label>12-hour time<input type="checkbox" id="hour12"></label>
+                <label>Seconds<input type="checkbox" id="seconds"></label>
+                <label>Accent color<input type="checkbox" id="accent"></label>
+                <label>Opacity<input id="opacity" type="range" min="30" max="100" step="5"></label>
+            </details>
+            <label>Show track info<input type="checkbox" id="track"></label>
+            <label>Hide controls after<select id="delay">
+                <option value="1">1 s</option><option value="3">3 s</option>
+                <option value="5">5 s</option><option value="10">10 s</option>
+            </select></label>
+            <h3>Keyboard shortcuts</h3>
+            <p id="keyHelp" role="status"></p>
+            <div id="bindings"></div>
+            <button id="resetKeys">Reset shortcuts</button>
+        </section>
+    </dialog>
+    <aside id="ambient" hidden>
+        <time id="ambientTime"></time>
+        <div id="ambientInfo"><strong></strong><p></p></div>
+        <nav aria-label="Ambient controls">
+            <button id="clean">Clean</button>
+            <button id="leave">Exit · Esc</button>
+        </nav>
+    </aside>
 </body>
 
 </html>

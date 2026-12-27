@@ -1,9 +1,16 @@
-const CACHE_NAME = 'sonic-glow-v1';
+const CACHE_NAME = 'sonic-glow-v8';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './js/main.js',
+    './js/stations.js',
+    './js/settings.js',
+    './js/clock.js',
+    './js/radio.js',
+    './js/backgrounds.js',
+    './js/particles.min.js',
     './js/player.js',
+    './js/equalizer.js',
     './js/ui.js',
     './js/db.js',
     './manifest.json',
@@ -28,7 +35,7 @@ self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) => {
             return Promise.all(
-                keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+                keys.filter((key) => key.startsWith('sonic-glow-') && key !== CACHE_NAME).map((key) => caches.delete(key))
             );
         })
     );
