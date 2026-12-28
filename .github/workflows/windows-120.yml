@@ -1,0 +1,27 @@
+name: Build 967Player 1.2.0
+on:
+  push:
+    branches: [build/windows-1.2.0]
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm run package-win -- --x64
+      - name: Verify and attach to draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = "dist/967player-Setup-1.2.0.exe"
+          $hash = [Convert]::ToBase64String([Security.Cryptography.SHA512]::HashData([IO.File]::ReadAllBytes($exe)))
+          if (!(Get-Content dist/latest.yml -Raw).Contains($hash)) { throw "Invalid checksum" }
+          $release = gh api repos/967dev/telegram-Vplayer-v2/releases/501599333 | ConvertFrom-Json
+          if (!$release.draft -or $release.tag_name -ne "v1.2.0") { throw "Unexpected release" }
+          gh release upload v1.2.0 $exe "$exe.blockmap" dist/latest.yml
