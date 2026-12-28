@@ -1,0 +1,91 @@
+#settings {
+    --tone: rgb(var(--primary-color-rgb));
+    --light: color-mix(in srgb, var(--tone), white 52%);
+    --line: #ffffff16;
+    margin: auto;
+    width: min(94vw, 460px);
+    max-height: 90dvh;
+    padding: 0;
+    color: #f5f6fa;
+    color-scheme: dark;
+    font: 15px/1.45 system-ui, sans-serif;
+    border-radius: 26px;
+    border: 1px solid #ffffff24;
+    background: radial-gradient(ellipse at 0 0, rgba(var(--primary-color-rgb), .18), transparent 62%), #101217ed;
+    box-shadow: inset 0 1px #ffffff0d, 0 24px 90px #000b;
+    backdrop-filter: blur(28px);
+    overflow: hidden;
+}
+#settings[open] { display: flex; flex-direction: column; animation: settingsIn .25s ease-out; }
+#settings::backdrop { background: #05070c88; backdrop-filter: blur(9px); }
+#settings form, #settings label, #bindings div, #settings summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+#settings form { padding: 21px 22px 18px; }
+#settingsTitle { font-size: 23px; letter-spacing: -.7px; }
+#settingsTitle::before {
+    content: ''; display: inline-block; vertical-align: 2px; margin-right: 11px;
+    width: 17px; height: 17px; background: radial-gradient(circle,var(--light) 1.7px, transparent 2px) 0 0 / 6px 6px;
+}
+#settings button, #settings input, #settings select, #settings summary {
+    cursor: pointer; transition: background-color .18s, color .18s, transform .18s, box-shadow .18s;
+}
+#settings :focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
+#settings button:active { transform: scale(.96); }
+#settings form button, #settings button.recording {
+    border-radius: 22px; background: var(--light); color: #11131a; font-weight: 650; padding: 8px 18px;
+}
+#settings nav:not([hidden]) {
+    display: flex; padding: 4px; background: #0004; margin: 0 18px 14px; border-radius: 16px;
+}
+#settings nav button { flex: 1; color: #b7bac7; font-size: 13px; font-weight: 600; padding: 10px 0; border-radius: 12px; }
+#settings nav button[aria-pressed=true] {
+    color: var(--light); background: rgba(var(--primary-color-rgb), .18); box-shadow: inset 0 0 0 1px rgba(var(--primary-color-rgb), .2);
+}
+#settings nav button:hover { color: white; }
+#settings .pages { overflow: auto; overscroll-behavior: contain; padding: 2px 22px 20px; }
+#settings section:not([hidden]) { animation: settingsIn .22s ease-out; }
+#settings label, #bindings div, #settings summary { min-height: 53px; border-bottom: 1px solid var(--line); }
+#settings label:last-child { border: 0; }
+#settings input[type=checkbox] {
+    appearance: none; width: 44px; height: 26px; border-radius: 14px; background: #ffffff24;
+    padding: 3px; flex-shrink: 0;
+}
+#settings input[type=checkbox]::before {
+    content: ''; display: block; width: 20px; height: 20px; border-radius: 50%; background: white;
+    transition: transform .22s cubic-bezier(.2,.8,.2,1); box-shadow: 0 2px 5px #0003;
+}
+#settings input:checked { background: var(--light); box-shadow: 0 0 16px rgba(var(--primary-color-rgb),.2); }
+#settings input:checked::before { transform: translateX(18px); background: #11141c; }
+#settings select, #bindings button, #resetKeys {
+    background: #ffffff0d; padding: 7px 12px; border-radius: 11px;
+    color: var(--light); font-size: 14px; font-weight: 550;
+}
+#settings option { background: #181920; color: white; }
+#settings select:hover, #bindings button:hover, #resetKeys:hover { background-color: #ffffff19; }
+#settings #opacity { width: 48%; }
+#keyHelp { font-size: 13px; color: #c4c6cf; margin: 6px 0 12px; }
+#resetKeys { width: 100%; margin-top: 16px; }
+#settings summary::-webkit-details-marker { display:none; }
+#settings summary::after { content: '⌄'; color: var(--light); font-size: 20px; transition: transform .2s; }
+#settings details[open] summary::after { transform: rotate(180deg); }
+#settings details[open] { padding-bottom: 12px; }
+#settings #clockOptions label { min-height: 45px; font-size: 14px; }
+#settings #clockPreview, #chooseBg {
+    width: 100%; overflow: hidden; border-radius: 18px; border: 1px solid var(--line);
+    background: radial-gradient(ellipse at bottom,rgba(var(--primary-color-rgb),.22), transparent 70%),
+        radial-gradient(#ffffff12 1px, transparent 1px) 0 0 / 13px 13px, #090b10;
+}
+#chooseBg { position: relative; height: 135px; margin: 0 0 10px; text-align: left; }
+#chooseBg svg { width: 100%; height: 80px; color: var(--light); filter: drop-shadow(0 0 5px var(--tone)); }
+#chooseBg span { display: flex; justify-content: space-between; padding: 8px 16px 14px; font-weight: 600; }
+#chooseBg b { color: var(--light); }
+@keyframes settingsIn { from { opacity:0; transform:translateY(7px) scale(.99) } }
+@media (max-width: 370px) {
+    #settings .pages { padding-inline: 14px; }
+    #settings nav:not([hidden]) { margin-inline: 10px; }
+    #settings nav button { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #settings, #settings *, #settings *::before { animation: none !important; transition: none !important; }
+}

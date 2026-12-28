@@ -14,6 +14,14 @@ let currentRadioIndex = -1;
 let isPlaying = false;
 let currentMode = 'playlist';
 let favoriteStations = JSON.parse(localStorage.getItem('fav_stations') || '[]');
+// Station names are also the stored IDs in existing installations.
+if (favoriteStations.includes('Lofi Box')) {
+    favoriteStations = [...new Set(favoriteStations.map(name => name === 'Lofi Box' ? 'Record Lo-Fi' : name))];
+    localStorage.setItem('fav_stations', JSON.stringify(favoriteStations));
+}
+if (localStorage.getItem('last_station_name') === 'Lofi Box') {
+    localStorage.setItem('last_station_name', 'Record Lo-Fi');
+}
 let showOnlyFavorites = false;
 
 const isElectron = /Electron/.test(navigator.userAgent);

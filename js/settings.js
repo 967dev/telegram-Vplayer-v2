@@ -28,7 +28,19 @@ export function initSettings({ openBgModalAndLoadImages, togglePlayPause, playNe
         || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
         || ['ios', 'android', 'android_x'].includes(window.Telegram?.WebApp?.platform);
     if (mobile && !window.electronAPI) return;
-    byId('desktopOptions').hidden = false;
+    const nav = byId('settingsNav');
+    nav.hidden = false;
+    for (const tab of nav.children) {
+        tab.onclick = () => {
+            for (const item of nav.children) {
+                const active = item === tab;
+                item.setAttribute('aria-pressed', String(active));
+                byId(item.getAttribute('aria-controls')).hidden = !active;
+            }
+            panel.querySelector('.pages').scrollTop = 0;
+            preview();
+        };
+    }
 
     let saved;
     try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch { saved = null; }
@@ -42,14 +54,15 @@ export function initSettings({ openBgModalAndLoadImages, togglePlayPause, playNe
     function preview() {
         stopPreview?.();
         options.hidden = !prefs.clock;
+        byId('clockPreview').style.display = prefs.clock ? '' : 'none';
         for (const id of ['face', 'hour12']) {
             byId(id).parentElement.style.display = prefs.format === 'analog' ? 'none' : '';
         }
-        if (prefs.clock && panel.open && options.open) {
+        if (prefs.clock && panel.open && !byId('desktopOptions').hidden) {
             stopPreview = startClock(byId('clockPreview'), prefs);
         }
     }
-    options.ontoggle = preview;
+
     panel.addEventListener('close', preview);
     ui.changeBgBtn.addEventListener('click', preview);
     for (const id of ['enabled', 'clock', 'track', 'delay', 'format', 'face', 'size',

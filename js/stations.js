@@ -1,6 +1,6 @@
 export const builtInRadioStations = [
     { name: "Ambient Record", genre: "Ambient", streamUrl: "https://radiorecord.hostingradio.ru/ambient96.aacp" },
-    { name: "Lofi Box", genre: "Chill / Lofi", streamUrl: "https://boxradio-edge-00.streamafrica.net/lofi" },
+    { name: "Record Lo-Fi", genre: "Chill / Lo-Fi", streamUrl: "https://radiorecord.hostingradio.ru/lofi96.aacp" },
     { name: "Synthwave", genre: "Electronic", streamUrl: "https://synthwave.stream.laut.fm/synthwave" },
     { name: "Record Mashup", genre: "Mashup", streamUrl: "https://radiorecord.hostingradio.ru/mix96.aacp" },
     { name: "Fantasy Radio", genre: "Medieval / Folk", streamUrl: "https://stream.laut.fm/fantasyradio", electronOnly: true, noMetadata: true },

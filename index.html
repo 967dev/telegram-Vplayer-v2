@@ -539,27 +539,7 @@
             display: flex; justify-content: space-between; color: #bbb8c8;
             font-size: 12px; margin-top: 15px; padding-top: 12px; border-top: 1px solid #ffffff20;
         }
-        #settings {
-            margin: auto; width: min(94vw,420px); max-height: 90vh; padding: 20px;
-            border: 1px solid #ffffff24; border-radius: 22px; color-scheme: dark;
-            background: linear-gradient(145deg, rgba(var(--primary-color-rgb),.14), transparent 50%),#14141e;
-            color: white; font: 15px system-ui; overscroll-behavior: contain;
-        }
-        #settings::backdrop { background: #07061099; backdrop-filter: blur(6px); }
-        #settings form, #settings label, #bindings div {
-            display: flex; justify-content: space-between; align-items: center; min-height: 42px;
-        }
-        #settingsTitle { font-size: 22px; }
-        #settings h3 { margin: 18px 0 6px; font-size: 12px; text-transform: uppercase;
-            letter-spacing: .12em; color: color-mix(in srgb,rgb(var(--primary-color-rgb)),white 55%); }
-        #settings button, #settings select, #ambient button {
-            background: #ffffff10; padding: 8px 14px; border-radius: 12px; font-size: 14px;
-        }
-        #settings form button, #settings button.recording { background: rgb(var(--primary-color-rgb)); }
-        #settings option { background: #191925; }
-        #settings input { width: 21px; height: 21px; accent-color: rgb(var(--primary-color-rgb)); }
-        #keyHelp { color: #ccc9da; font-size: 13px; margin-bottom: 6px; }
-        #resetKeys { margin-top: 10px; }
+        #ambient button { background: #ffffff10; padding: 8px 14px; border-radius: 12px; font-size: 14px; }
         #bgModal { z-index: 1200; }
         body.immersive #app { max-width: none; box-shadow: none; }
         body.immersive #app > :is(header,main,footer), body.immersive #bg-blur-overlay { display: none !important; }
@@ -611,6 +591,7 @@
         #weChoose { margin: 10px 16px 0; }
         #weBrowse { margin-top: 16px; }
     </style>
+    <link rel="stylesheet" href="settings.css">
 </head>
 
 <body class="text-white antialiased">
@@ -765,20 +746,33 @@
     </dialog>
     <dialog id="settings" aria-labelledby="settingsTitle">
         <form method="dialog"><strong id="settingsTitle">Settings</strong><button>Done</button></form>
-        <h3>Appearance</h3>
-        <button id="chooseBg">Background ›</button>
+        <nav id="settingsNav" aria-label="Settings sections" hidden>
+            <button aria-controls="appearance" aria-pressed="true">Appearance</button>
+            <button aria-controls="desktopOptions" aria-pressed="false">Ambient</button>
+            <button aria-controls="shortcuts" aria-pressed="false">Shortcuts</button>
+        </nav>
+        <div class="pages">
+        <section id="appearance">
+        <button id="chooseBg">
+            <svg viewBox="0 0 400 80" preserveAspectRatio="none" fill="none" stroke="currentColor" aria-hidden="true">
+                <path d="M0 39 Q60 44 103 24 T195 46 T291 36 T400 38" opacity=".35"/>
+                <path d="M0 44 C95 44 98 62 160 42 S224 8 268 39 S364 45 400 44" opacity=".55"/>
+                <path d="M0 44 C74 44 90 23 140 42 S195 77 236 39 S306 43 400 43" stroke-width="2"/>
+            </svg>
+            <span>Background <b aria-hidden="true">→</b></span>
+        </button>
         <label>Visualizer<select id="spectrum">
             <option value="wave">Wave</option><option value="circular">Circular</option>
             <option value="bars">Bars</option><option value="off">Off</option>
         </select></label>
         <label>Background pulse<input type="checkbox" id="pulseToggle"></label>
+        </section>
         <section id="desktopOptions" hidden>
-            <h3>Ambient mode</h3>
+            <time id="clockPreview"></time>
             <label>Enable Ambient<input type="checkbox" id="enabled"></label>
             <label>Show clock<input type="checkbox" id="clock"></label>
             <details id="clockOptions">
                 <summary>Clock design</summary>
-                <time id="clockPreview"></time>
                 <label>Format<select id="format">
                     <option value="time">Time</option><option value="date">Time + date</option>
                     <option value="analog">Analog</option>
@@ -799,11 +793,13 @@
                 <option value="1">1 s</option><option value="3">3 s</option>
                 <option value="5">5 s</option><option value="10">10 s</option>
             </select></label>
-            <h3>Keyboard shortcuts</h3>
+        </section>
+        <section id="shortcuts" hidden>
             <p id="keyHelp" role="status"></p>
             <div id="bindings"></div>
             <button id="resetKeys">Reset shortcuts</button>
         </section>
+        </div>
     </dialog>
     <aside id="ambient" hidden>
         <time id="ambientTime"></time>
