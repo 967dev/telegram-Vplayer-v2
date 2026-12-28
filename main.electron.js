@@ -10,7 +10,7 @@ function createWindow() {
         height: 800,
         minWidth: 320,
         minHeight: 568,
-        title: "967player",
+        title: "967Player",
         icon: path.join(__dirname, 'logo1.png'),
         webPreferences: {
             nodeIntegration: false,

@@ -84,3 +84,15 @@ export function getBackgroundFromDB(callback) {
         if (callback) callback(e.target.result);
     };
 }
+
+export function ambientImage(file) {
+    return new Promise((resolve, reject) => {
+        const read = file === undefined;
+        const tx = db.transaction('custom_assets', read ? 'readonly' : 'readwrite');
+        const store = tx.objectStore('custom_assets');
+        const key = 'ambient_image';
+        const request = read ? store.get(key) : file ? store.put({key, file}) : store.delete(key);
+        tx.oncomplete = () => resolve(request.result?.file);
+        tx.onabort = () => reject(tx.error);
+    });
+}

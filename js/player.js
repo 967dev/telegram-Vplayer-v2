@@ -88,7 +88,8 @@ function animateVisualizer() {
 
     const now = Date.now();
     if (now - lastColorUpdate > 500) {
-        cachedPrimaryRGB = getComputedStyle(document.documentElement).getPropertyValue('--primary-color-rgb') || '139, 92, 246';
+        const palette = getComputedStyle(document.body);
+        cachedPrimaryRGB = palette.getPropertyValue('--wave-rgb') || palette.getPropertyValue('--primary-color-rgb') || '139, 92, 246';
         lastColorUpdate = now;
     }
 
@@ -126,7 +127,7 @@ function animateVisualizer() {
         const scale = 1 + (pulseIntensity * 0.08); // Max 8% scale (was 5%)
         const brightness = 1 + (pulseIntensity * 0.3); // Max 30% brightness boost (was 20%)
         const saturate = 100 + (pulseIntensity * 50); // Up to 150% saturation
-        const transform = `translate(var(--tw-translate-x), var(--tw-translate-y)) scale(${scale})`;
+        const transform = document.body.dataset.fit ? 'none' : `translate(var(--tw-translate-x), var(--tw-translate-y)) scale(${scale})`;
         const filter = `brightness(${brightness}) saturate(${saturate}%)`;
 
         const imgBg = document.getElementById('image-bg');
@@ -293,6 +294,7 @@ function setProgressOnAudio(progressBar) {
 }
 
 function handleParallax(e, imageBg, videoBg) {
+    if (document.body.dataset.fit) return;
     const { innerWidth: width, innerHeight: height } = window;
     let x, y, strength;
     if (e.gamma !== undefined && e.beta !== undefined) {

@@ -12,7 +12,7 @@
         "dev": "npx http-server ./ -p 8080",
         "package-win": "electron-builder build --win --publish never"
     },
-    "author": "Sonic Glow Team",
+    "author": "967dev",
     "license": "MIT",
     "dependencies": {
         "electron-updater": "^6.1.7"
@@ -23,13 +23,14 @@
     },
     "build": {
         "appId": "com.967player.app",
-        "productName": "967player",
+        "productName": "967Player",
         "directories": {
             "output": "dist"
         },
         "win": {
             "target": "nsis",
-            "artifactName": "${productName}-Setup-${version}.${ext}"
+            "icon": "icon.ico",
+            "artifactName": "967player-Setup-${version}.${ext}"
         },
         "publish": {
             "provider": "github",

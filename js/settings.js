@@ -1,3 +1,6 @@
+import { initLayout } from './layout.js';
+import { updateParticleColours } from './backgrounds.js';
+import { initThemes } from './themes.js';
 import { startClock } from './clock.js';
 import * as ui from './ui.js';
 import { audioPlayer, cycleVisualizer } from './player.js';
@@ -27,10 +30,29 @@ export function initSettings({ openBgModalAndLoadImages, togglePlayPause, playNe
     const mobile = navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
         || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
         || ['ios', 'android', 'android_x'].includes(window.Telegram?.WebApp?.platform);
-    if (mobile && !window.electronAPI) return;
+    const fit = byId('wallpaperFit');
+    function applyFit(mode) {
+        fit.value = mode;
+        if (mode === 'motion') delete document.body.dataset.fit;
+        else document.body.dataset.fit = mode;
+        ui.imageBg.style.removeProperty('transform');
+        ui.videoBg.style.removeProperty('transform');
+    }
+    const savedFit = localStorage.getItem('wallpaper_fit');
+    applyFit(['fit', 'fill', 'motion'].includes(savedFit) ? savedFit : mobile ? 'motion' : 'fit');
+    fit.onchange = () => {
+        applyFit(fit.value);
+        localStorage.setItem('wallpaper_fit', fit.value);
+    };
+    initThemes();
+    const desktop = !mobile || Boolean(window.electronAPI);
     const nav = byId('settingsNav');
     nav.hidden = false;
     for (const tab of nav.children) {
+        if (!desktop && ['desktopOptions', 'shortcuts'].includes(tab.getAttribute('aria-controls'))) {
+            tab.hidden = true;
+            continue;
+        }
         tab.onclick = () => {
             for (const item of nav.children) {
                 const active = item === tab;
@@ -38,9 +60,10 @@ export function initSettings({ openBgModalAndLoadImages, togglePlayPause, playNe
                 byId(item.getAttribute('aria-controls')).hidden = !active;
             }
             panel.querySelector('.pages').scrollTop = 0;
-            preview();
+            if (desktop) preview();
         };
     }
+    if (!desktop) return initLayout();
 
     let saved;
     try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch { saved = null; }
@@ -78,6 +101,7 @@ export function initSettings({ openBgModalAndLoadImages, togglePlayPause, playNe
     }
 
     const toggleAmbient = setupAmbient(prefs);
+    initLayout(toggleAmbient);
     const actions = {
         Ambient: toggleAmbient, 'Play / pause': togglePlayPause,
         Next: playNext, Previous: playPrev,
@@ -123,6 +147,7 @@ export function initSettings({ openBgModalAndLoadImages, togglePlayPause, playNe
     window.addEventListener('pointerdown', () => { keyboardNavigation = false; });
     window.addEventListener('keydown', e => {
         if (e.code === 'Tab') keyboardNavigation = true;
+        if (document.body.classList.contains('arranging')) return;
         if (e.isComposing || e.defaultPrevented || !document.hasFocus()) return;
         if (recording && panel.open) {
             if (e.code === 'Tab') return cancel();
@@ -159,7 +184,7 @@ function setupAmbient(prefs) {
         hideTimer = setTimeout(() => layer.classList.add('quiet'), Number(prefs.delay) * 1000);
     }
     function updateTrack() {
-        info.hidden = !prefs.track || !audioPlayer.src;
+        info.hidden = !prefs.track || (!audioPlayer.src && !document.body.classList.contains('arranging'));
         info.querySelector('strong').textContent = ui.currentTrackTitle.textContent;
         info.querySelector('p').textContent = ui.currentTrackArtist.textContent;
     }
@@ -167,6 +192,7 @@ function setupAmbient(prefs) {
     function exit() {
         layer.hidden = true;
         document.body.classList.remove('immersive');
+        updateParticleColours();
         clearTimeout(hideTimer);
         stopClock?.();
         observer.disconnect();
@@ -184,13 +210,14 @@ function setupAmbient(prefs) {
         byId('clean').textContent = clean ? 'Ambient' : 'Clean';
         wake();
     };
-    return function toggle() {
+    return function toggle(editing = false) {
         if (!layer.hidden) return exit();
         document.activeElement?.blur();
         layer.hidden = false;
         layer.classList.remove('clean');
         byId('clean').textContent = 'Clean';
         document.body.classList.add('immersive');
+        updateParticleColours();
         time.hidden = !prefs.clock;
         if (prefs.clock) {
             stopClock = startClock(time, prefs);
@@ -202,7 +229,7 @@ function setupAmbient(prefs) {
         updateTrack();
         wake();
         window.dispatchEvent(new Event('resize'));
-        if (document.fullscreenEnabled && !document.fullscreenElement) {
+        if (!editing && document.fullscreenEnabled && !document.fullscreenElement) {
             ownsFullscreen = true;
             document.documentElement.requestFullscreen().catch(() => { ownsFullscreen = false; });
         }

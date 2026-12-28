@@ -87,6 +87,8 @@ function activateParticlesDark() {
         },
         retina_detect: true
     });
+    originalColours = [particleColor, lineColor];
+    updateParticleColours();
     localStorage.setItem('background_image', 'particles_dark');
     document.body.classList.add('no-blur');
     ui.bgModal.classList.add('hidden');
@@ -119,6 +121,8 @@ function activateParticlesLight() {
         },
         retina_detect: true
     });
+    originalColours = [particleColor, lineColor];
+    updateParticleColours();
     localStorage.setItem('background_image', 'particles_light');
     document.body.classList.add('no-blur');
     ui.bgModal.classList.add('hidden');
@@ -330,4 +334,61 @@ if (window.electronAPI?.chooseWallpapers) {
         selection++;
         list.replaceChildren();
     };
+}
+
+export function initAmbientImage() {
+    const layer = document.getElementById('ambientImage');
+    const input = document.getElementById('wideFile');
+    const remove = document.getElementById('wideReset');
+    document.getElementById('wideChoose').onclick = () => input.click();
+    const label = document.getElementById('wideName');
+    const show = (file, url) => {
+        if (layer.src) URL.revokeObjectURL(layer.src);
+        if (file) layer.src = url;
+        else layer.removeAttribute('src');
+        label.textContent = file?.name || 'Same as player';
+        remove.hidden = !file;
+    };
+    async function change(file, restore = false) {
+        const url = file && URL.createObjectURL(file);
+        input.disabled = remove.disabled = true;
+        try {
+            if (file) await probeWallpaper(url, 'image');
+            if (!restore) await db.ambientImage(file);
+            show(file, url);
+        } catch {
+            if (url) URL.revokeObjectURL(url);
+            label.textContent = 'Could not load wallpaper';
+        } finally {
+            input.disabled = remove.disabled = false;
+            input.value = '';
+        }
+    }
+    input.onchange = () => { if (input.files[0]) change(input.files[0]); };
+    remove.onclick = () => change(null);
+    db.ambientImage().then(file => change(file, true)).catch(() => {
+        label.textContent = 'Storage unavailable';
+    });
+}
+
+// Recolour the live canvas without restarting the animation or changing positions.
+let originalColours;
+export function updateParticleColours() {
+    const particles = window.pJSDom?.[0]?.pJS.particles;
+    if (!particles || !originalColours) return;
+    const body = document.body;
+    const mode = body.classList.contains('immersive') ? 'ambient' : 'normal';
+    const style = getComputedStyle(body);
+    const [dots, lines] = body.classList.contains(mode + '-custom')
+        ? ['dots', 'links'].map(key => rgbStringToHex(style.getPropertyValue('--' + mode + '-' + key)))
+        : originalColours;
+    const channels = hex => {
+        const [r,g,b] = hex.slice(1).match(/../g).map(pair => parseInt(pair,16));
+        return {r,g,b};
+    };
+    particles.color.value = dots;
+    const colour = channels(dots);
+    for (const point of particles.array) point.color.rgb = colour;
+    particles.line_linked.color = lines;
+    particles.line_linked.color_rgb_line = channels(lines);
 }

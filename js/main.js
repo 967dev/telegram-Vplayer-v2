@@ -1,3 +1,4 @@
+import { initCustomStations } from './customStations.js';
 import { initSettings } from './settings.js';
 import { createRadio } from './radio.js';
 import { initEqualizer } from './equalizer.js';
@@ -5,7 +6,7 @@ import * as db from './db.js';
 import * as ui from './ui.js';
 import * as player from './player.js';
 import { builtInRadioStations } from './stations.js';
-import { loadSavedBackground, handleBgUpload, openBgModalAndLoadImages } from './backgrounds.js';
+import { initAmbientImage, loadSavedBackground, handleBgUpload, openBgModalAndLoadImages } from './backgrounds.js';
 
 let radio;
 let playlist = [];
@@ -81,7 +82,6 @@ function playTrack(index) {
         player.audioPlayer.src = audioURL;
         ui.currentTrackTitle.textContent = trackInfo.fileName;
         ui.currentTrackArtist.textContent = "Local File";
-        ui.currentTrackArt.src = "https://placehold.co/64x64/1f2937/4b5563?text=Music";
         ui.progressWrapper.classList.remove('hidden');
 
         setTimeout(() => ui.applyMarqueeIfNeeded(ui.currentTrackTitle), 100);
@@ -94,10 +94,7 @@ function playTrack(index) {
                 title: trackInfo.fileName,
                 artist: trackInfo.artistName,
                 album: 'Music Player',
-                artwork: [
-                    { src: 'https://placehold.co/96x96/1f2937/4b5563?text=Music', sizes: '96x96', type: 'image/png' },
-                    { src: 'https://placehold.co/128x128/1f2937/4b5563?text=Music', sizes: '128x128', type: 'image/png' },
-                ]
+                artwork: [{ src: new URL('logo1.png', document.baseURI).href, sizes: '512x512', type: 'image/png' }]
             });
             navigator.mediaSession.setActionHandler('play', () => player.audioPlayer.play());
             navigator.mediaSession.setActionHandler('pause', () => player.audioPlayer.pause());
@@ -126,7 +123,6 @@ function playRadioStation(index, shouldSyncWheel = true, autoPlay = true, enable
     });
     ui.currentTrackTitle.textContent = station.name;
     ui.currentTrackArtist.textContent = station.genre;
-    ui.currentTrackArt.src = "https://placehold.co/64x64/1f2937/4b5563?text=Radio";
     ui.progressWrapper.classList.add('hidden');
     ui.player.classList.remove('translate-y-full');
     if (shouldSyncWheel) {
@@ -143,10 +139,7 @@ function playRadioStation(index, shouldSyncWheel = true, autoPlay = true, enable
             title: station.name,
             artist: station.genre,
             album: 'Radio',
-            artwork: [
-                { src: 'https://placehold.co/96x96/1f2937/4b5563?text=Radio', sizes: '96x96', type: 'image/png' },
-                { src: 'https://placehold.co/128x128/1f2937/4b5563?text=Radio', sizes: '128x128', type: 'image/png' },
-            ]
+            artwork: [{ src: new URL('logo1.png', document.baseURI).href, sizes: '512x512', type: 'image/png' }]
         });
         navigator.mediaSession.setActionHandler('play', () => {
             player.setupVisualizer();
@@ -237,6 +230,27 @@ function toggleFavorite() {
     });
 
     if (showOnlyFavorites) refreshRadioUI();
+}
+
+function removeStation(index) {
+    const station = builtInRadioStations[index];
+    if (!station?.custom) return;
+    if (currentRadioIndex === index) {
+        radio?.stop();
+        radio = null;
+        currentRadioIndex = -1;
+        ui.currentTrackTitle.textContent = 'Select a station';
+        ui.footerFavBtn.classList.remove('text-red-500');
+        ui.footerFavBtn.classList.add('text-white/50');
+        ui.currentTrackArtist.textContent = 'Nothing is playing';
+        if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+    } else if (currentRadioIndex > index) currentRadioIndex--;
+    builtInRadioStations.splice(index, 1);
+    favoriteStations = favoriteStations.filter(name => name !== station.name);
+    localStorage.setItem('fav_stations', JSON.stringify(favoriteStations));
+    if (localStorage.getItem('last_station_name') === station.name) localStorage.removeItem('last_station_name');
+    refreshRadioUI();
+    updateFavoriteUI();
 }
 
 function refreshRadioUI() {
@@ -373,7 +387,14 @@ window.addEventListener('DOMContentLoaded', () => {
         });
         // Background must be loaded AFTER DB is ready
         loadSavedBackground();
+        initAmbientImage();
     });
+
+    initCustomStations(builtInRadioStations, () => {
+        showOnlyFavorites = false;
+        ui.toggleFavoritesBtn.classList.remove('text-red-500');
+        refreshRadioUI();
+    }, removeStation);
 
     const savedView = localStorage.getItem('player_view') || 'main';
     setMode(savedView);
@@ -391,7 +412,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (lastIndex > -1) {
             console.log('Auto-playing last station:', lastStationName);
             setTimeout(() => {
-                if (!radio && currentIndex === -1) playRadioStation(lastIndex, true, false, false);
+                if (!radio && currentIndex === -1 && builtInRadioStations[lastIndex]?.name === lastStationName) playRadioStation(lastIndex, true, false, false);
             }, 100);
         }
     }

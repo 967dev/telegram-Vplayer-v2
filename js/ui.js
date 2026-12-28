@@ -6,7 +6,6 @@ export const audioUpload = document.getElementById("audioUpload");
 export const playlistContainer = document.getElementById("playlistContainer");
 export const radioContainer = document.getElementById("radioContainer");
 export const player = document.getElementById("player");
-export const currentTrackArt = document.getElementById("currentTrackArt");
 export const currentTrackTitle = document.getElementById("currentTrackTitle");
 export const currentTrackArtist = document.getElementById("currentTrackArtist");
 export const playPauseBtn = document.getElementById("playPauseBtn");
@@ -158,9 +157,12 @@ export function displayRadioStations(stations, playCallback) {
         item.style.outline = 'none';
         item.innerHTML = `
             ${favIcon}
-            <p class="font-bold text-base w-full px-2">${station.name}</p>
-            <p class="text-[10px] opacity-50 uppercase tracking-widest">${station.genre}</p>
+            <p class="font-bold text-base w-full px-2 truncate"></p>
+            <p class="text-[10px] opacity-50 uppercase tracking-widest"></p>
         `;
+        const [title, genre] = item.querySelectorAll('p');
+        title.textContent = station.name;
+        genre.textContent = station.genre;
         item.onclick = () => {
             offset = -index * itemHeight;
             updateStack();

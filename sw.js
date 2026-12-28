@@ -1,8 +1,15 @@
-const CACHE_NAME = 'sonic-glow-v11';
+const CACHE_NAME = 'sonic-glow-v19';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './settings.css',
+    './logo1.png',
+    './fox-adaptive.png',
+    './fox-mask.png',
+    './icon192.png',
+    './js/customStations.js',
+    './js/themes.js',
+    './js/layout.js',
     './js/main.js',
     './js/stations.js',
     './js/settings.js',

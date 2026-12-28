@@ -4,15 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>967player</title>
+    <title>967Player</title>
     <meta name="description"
-        content="Experience music like never before with Sonic Glow. Premium silk visualizers, global radio stations, and seamless local playback in a stunning glassmorphism interface.">
-    <meta name="keywords" content="music player, online radio, audio visualizer, web audio, pwa, sonic glow">
+        content="Experience music like never before with 967Player. Premium silk visualizers, global radio stations, and seamless local playback in a stunning glassmorphism interface.">
+    <meta name="keywords" content="music player, online radio, audio visualizer, web audio, pwa, 967Player">
     <meta name="theme-color" content="#8b5cf6">
 
     <!-- PWA and Icons -->
+    <link rel="icon" href="logo1.png">
     <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="https://placehold.co/180x180/1f2937/8b5cf6?text=SG">
+    <link rel="apple-touch-icon" href="logo1.png">
 
     <script src="https://cdn.tailwindcss.com" onerror="console.error('Tailwind failed to load')"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" onerror="console.error('FontAwesome failed to load')">
@@ -66,12 +67,6 @@
 
         #image-bg {
             position: fixed;
-            top: -5%;
-            left: -5%;
-            width: 110%;
-            height: 110%;
-            z-index: 1;
-            background-size: cover;
             top: -10vh;
             left: -10vw;
             width: 120vw;
@@ -79,11 +74,20 @@
             z-index: 1;
             background-size: cover;
             background-position: center;
+            background-repeat: no-repeat;
             display: none;
             transition: transform 0.1s ease-out;
             will-change: transform, filter;
         }
 
+        body[data-fit] #image-bg {
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            transition: none;
+        }
+        body[data-fit="fit"] #image-bg { background-size: contain; }
+        body[data-fit="fit"] #video-bg { object-fit: contain; }
         #video-bg {
             position: fixed;
             top: 0;
@@ -597,6 +601,7 @@
 <body class="text-white antialiased">
 
     <div id="image-bg"></div>
+    <img id="ambientImage" alt="">
     <video id="video-bg" playsinline autoplay muted loop></video>
     <div id="bg-blur-overlay"></div>
     <div id="particles-js"
@@ -660,8 +665,7 @@
             class="fixed bottom-0 left-0 right-0 bg-black/60 backdrop-blur-2xl border-t border-white/10 p-4 max-w-md mx-auto rounded-t-3xl transition-transform duration-500 ease-out translate-y-full z-30">
             <!-- Collapse Button will be injected here by JS -->
             <div class="flex items-center">
-                <img id="currentTrackArt" src="https://placehold.co/64x64/1f2937/4b5563?text=Music"
-                    class="w-16 h-16 rounded-lg shadow-md mr-4 flex-shrink-0">
+                <span id="currentTrackArt" aria-hidden="true" class="w-16 h-16 rounded-lg mr-4 flex-shrink-0"></span>
                 <div class="flex-grow w-0 min-w-0">
                     <div id="currentTrackTitleWrapper" class="marquee-wrapper">
                         <p id="currentTrackTitle" class="font-bold marquee-text">Select a Track</p>
@@ -748,6 +752,7 @@
         <form method="dialog"><strong id="settingsTitle">Settings</strong><button>Done</button></form>
         <nav id="settingsNav" aria-label="Settings sections" hidden>
             <button aria-controls="appearance" aria-pressed="true">Appearance</button>
+            <button aria-controls="streams" aria-pressed="false">Radio</button>
             <button aria-controls="desktopOptions" aria-pressed="false">Ambient</button>
             <button aria-controls="shortcuts" aria-pressed="false">Shortcuts</button>
         </nav>
@@ -761,14 +766,37 @@
             </svg>
             <span>Background <b aria-hidden="true">→</b></span>
         </button>
+        <label>Wallpaper<select id="wallpaperFit">
+            <option value="fit">Fit</option>
+            <option value="fill">Fill</option>
+            <option value="motion">Parallax</option>
+        </select></label>
         <label>Visualizer<select id="spectrum">
             <option value="wave">Wave</option><option value="circular">Circular</option>
             <option value="bars">Bars</option><option value="off">Off</option>
         </select></label>
         <label>Background pulse<input type="checkbox" id="pulseToggle"></label>
         </section>
+        <section id="streams" hidden>
+            <strong>Add a station</strong>
+            <form id="stationForm" autocomplete="off">
+                <label>Name<input id="stationName" required maxlength="42" placeholder="My radio"></label>
+                <label>Stream URL<input id="stationUrl" type="url" required maxlength="2048" placeholder="https://…" spellcheck="false"></label>
+                <p>Direct HTTPS audio only. The address is saved on this device.</p>
+                <button id="stationSubmit">Check &amp; add</button>
+                <button id="stopCheck" type="button" hidden>Cancel</button>
+            </form>
+            <p id="stationStatus" role="status"></p>
+            <div id="customList"></div>
+        </section>
         <section id="desktopOptions" hidden>
             <time id="clockPreview"></time>
+            <div class="wideChoice">
+                <span>Ambient wallpaper<small id="wideName">Same as player</small></span>
+                <button id="wideReset" hidden>Reset</button>
+                <button id="wideChoose">Choose</button>
+                <input type="file" id="wideFile" accept="image/*" hidden>
+            </div>
             <label>Enable Ambient<input type="checkbox" id="enabled"></label>
             <label>Show clock<input type="checkbox" id="clock"></label>
             <details id="clockOptions">
