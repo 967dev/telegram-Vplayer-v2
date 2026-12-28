@@ -9,7 +9,7 @@ export const builtInRadioStations = [
     { name: "Rock Record", genre: "Rock", streamUrl: "https://radiorecord.hostingradio.ru/rock96.aacp" },
     { name: "Phonk Record", genre: "Phonk", streamUrl: "https://radiorecord.hostingradio.ru/phonk96.aacp" },
     { name: "Rap Hits", genre: "Rap / Hip-Hop", streamUrl: "https://radiorecord.hostingradio.ru/rap96.aacp" },
-    { name: "Gothic Radio", genre: "Ethnic / Metal", streamUrl: "https://pub0202.101.ru:8443/stream/pro/aac/64/405", noMetadata: true },
+    { name: "Gothic Radio", genre: "Ethnic / Metal", streamUrl: "https://pub0202.101.ru:8443/stream/pro/aac/64/405", channel101: 405, noMetadata: true },
     { name: "DFM Rap", genre: "Rap / Hip-Hop", streamUrl: "https://dfm-dfmrap.hostingradio.ru/dfmrap96.aacp", noMetadata: true },
     { name: "DNB Record", genre: "DnB", streamUrl: "https://radiorecord.hostingradio.ru/drumhits96.aacp" },
     { name: "DNB Liquid", genre: "Liquid DnB", streamUrl: "https://radiorecord.hostingradio.ru/liquidfunk96.aacp" },

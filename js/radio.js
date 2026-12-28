@@ -30,13 +30,33 @@ export function createRadio(audio, station, report) {
         timer = setTimeout(connect, delay);
     }
 
-    function connect() {
+    async function connect() {
         state = 'connecting';
         report('Connecting…', true);
         listeners = new AbortController();
         const { signal } = listeners;
         const on = (name, fn) => audio.addEventListener(name, fn, { signal });
         timer = setTimeout(retry, 15000);
+        let stream = station.streamUrl;
+        if (station.channel101 === 405) {
+            // 101.ru issues temporary URLs. Never persist them or pass them to IPC.
+            try {
+                const response = await fetch('https://101.ru/api/channel/getServers/405/channel/64',
+                    {signal, cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'});
+                if (!response.ok) throw Error();
+                const {result} = await response.json();
+                const urls = result.map(row => row.urlStream).filter(value => {
+                    try {
+                        const url = new URL(value);
+                        return url.protocol === 'https:' && !url.username && !url.password &&
+                            /\.(101|gpmradio)\.ru$/.test(url.hostname) &&
+                            url.pathname === '/stream/pro/aac/64/405';
+                    } catch { return false; }
+                });
+                if (urls.length) stream = urls[retries % urls.length];
+            } catch { /* Use the original direct URL if discovery is unavailable. */ }
+            if (signal.aborted) return;
+        }
         on('error', retry);
         on('ended', retry);
         on('waiting', () => {
@@ -58,7 +78,7 @@ export function createRadio(audio, station, report) {
         on('pause', () => {
             if (audio.paused && !audio.error && !audio.ended) stop();
         });
-        audio.src = station.streamUrl;
+        audio.src = stream;
         audio.play().catch(error => {
             if (signal.aborted) return;
             if (error.name === 'NotAllowedError') stop('Tap play to start');

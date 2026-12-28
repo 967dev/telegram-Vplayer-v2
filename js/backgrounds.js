@@ -5,6 +5,7 @@ const colorThief = typeof ColorThief !== 'undefined' ? new ColorThief() : null;
 let backgroundBlobUrl;
 
 const builtInBacks = [
+    'back/monochrome.jpg',
     'back/1.png',
     'back/11.jpg',
     'back/12.jpg',

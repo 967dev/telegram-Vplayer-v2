@@ -207,3 +207,25 @@ body.arranging #playlistContainer { visibility:hidden }
 #layoutHandles [data-part=Radio].chosen { z-index:5 }
 body.freeLayout #app > header { pointer-events:none }
 body.freeLayout #app > header button, body.freeLayout #app > header label { pointer-events:auto }
+
+#playerCollapseBtn {
+    position:absolute; z-index:40; width:80px; height:44px;
+    left:50%; top:-16px; transform:translateX(-50%);
+    display:flex; justify-content:center; align-items:center;
+    border-radius:20px; color:rgba(255,255,255,.52);
+    background:transparent; touch-action:manipulation;
+}
+#playerCollapseBtn::before, #playerCollapseBtn::after {
+    content:""; width:19px; height:3px; border-radius:4px;
+    background:currentColor; transition:transform .2s ease,width .2s ease,background-color .2s ease;
+}
+#playerCollapseBtn::after { margin-left:-1px }
+#playerCollapseBtn:is(:hover,:focus-visible,:active) {
+    --bend:24deg; color:color-mix(in srgb,rgb(var(--primary-color-rgb)),white 50%);
+}
+#player.collapsed #playerCollapseBtn { --bend:-24deg }
+#playerCollapseBtn:is(:hover,:focus-visible,:active)::before { width:13px; transform:rotate(var(--bend)); transform-origin:right }
+#playerCollapseBtn:is(:hover,:focus-visible,:active)::after { width:13px; transform:rotate(calc(-1 * var(--bend))); transform-origin:left }
+@media(prefers-reduced-motion:reduce) {
+    #playerCollapseBtn::before,#playerCollapseBtn::after { transition:none }
+}

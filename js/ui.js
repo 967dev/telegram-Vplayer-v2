@@ -37,8 +37,14 @@ export const playerCollapseBtn = document.createElement('button');
 
 export function initCollapseUI() {
     playerCollapseBtn.id = 'playerCollapseBtn';
-    playerCollapseBtn.className = 'absolute -top-10 left-1/2 -translate-x-1/2 bg-black/80 backdrop-blur-3xl border border-white/10 w-12 h-12 rounded-full flex items-center justify-center text-white/70 transition-all hover:text-white hover:bg-black z-40 shadow-2xl';
-    playerCollapseBtn.innerHTML = '<i class="fas fa-chevron-down text-lg"></i>';
+    playerCollapseBtn.type = 'button';
+    const sync = () => {
+        const expanded = !player.classList.contains('collapsed');
+        playerCollapseBtn.setAttribute('aria-expanded', String(expanded));
+        playerCollapseBtn.setAttribute('aria-label', expanded ? 'Collapse player' : 'Expand player');
+    };
+    new MutationObserver(sync).observe(player, { attributes: true, attributeFilter: ['class'] });
+    sync();
     player.appendChild(playerCollapseBtn);
 }
 
