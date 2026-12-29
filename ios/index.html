@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>967Player</title>
+    <meta name="description"
+        content="Experience music like never before with 967Player. Premium silk visualizers, global radio stations, and seamless local playback in a stunning glassmorphism interface.">
+    <meta name="keywords" content="music player, online radio, audio visualizer, web audio, pwa, 967Player">
+    <meta name="theme-color" content="#101116">
+
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: https:; connect-src 'self' https:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <link rel="stylesheet" href="tailwind.css">
+    <link rel="stylesheet" href="css/all.min.css">
+    <script src="color-thief.umd.js"></script>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="967Player">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+    <link rel="icon" href="./icon192.png">
+    <script defer src="./pwa.js"></script>
+    <style>
+        :root {
+            --primary-color-rgb: 139, 92, 246;
+            --secondary-color-rgb: 219, 39, 119;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+
+        body {
+            font-family: 'SF Mono', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', monospace;
+            background-color: #000;
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            outline: none;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #f3f4f6;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+
+        #image-bg {
+            position: fixed;
+            top: -10vh;
+            left: -10vw;
+            width: 120vw;
+            height: 120vh;
+            z-index: 1;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: none;
+            transition: transform 0.1s ease-out;
+            will-change: transform, filter;
+        }
+
+        body[data-fit] #image-bg {
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            transition: none;
+        }
+        body[data-fit="fit"] #image-bg { background-size: contain; }
+        body[data-fit="fit"] #video-bg { object-fit: contain; }
+        #video-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            object-fit: cover;
+            display: none;
+            border: none;
+            margin: 0;
+            padding: 0;
+            will-change: transform, filter;
+        }
+
+        #bg-blur-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 2;
+            pointer-events: none;
+            backdrop-filter: blur(12px);
+            background-color: rgba(0, 0, 0, 0.4);
+            transition: opacity 0.5s ease-in-out;
+            opacity: 1;
+        }
+
+        body.playlist-collapsed #bg-blur-overlay {
+            opacity: 0;
+        }
+
+        #app::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 2;
+        }
+
+        #visualizerCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            pointer-events: auto;
+            /* Changed to auto for clicks */
+        }
+
+        @keyframes heartbeat {
+            0% {
+                transform: scale(1);
+            }
+
+            25% {
+                transform: scale(1.3);
+            }
+
+            50% {
+                transform: scale(1);
+            }
+
+            75% {
+                transform: scale(1.2);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .heart-pop {
+            animation: heartbeat 0.45s ease-out;
+        }
+
+        .marquee-wrapper {
+            white-space: nowrap;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .is-scrolling .marquee-text {
+            display: inline-block;
+            padding-left: 100%;
+            animation: marquee 12s linear infinite;
+        }
+
+        @keyframes marquee {
+            0% {
+                transform: translateX(0);
+            }
+
+            100% {
+                transform: translateX(-100%);
+            }
+        }
+
+        #mainContent {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            z-index: 10;
+            overflow: visible;
+        }
+
+        .playlist-view,
+        .radio-view {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.4s ease;
+            will-change: transform, opacity;
+        }
+
+        .playlist-view {
+            padding: 130px 1rem 160px 1rem;
+            overflow-y: auto;
+        }
+
+        .radio-view {
+            overflow: visible;
+            /* Fade out items at the top and bottom boundaries to clear header and footer */
+            mask-image: linear-gradient(to bottom,
+                    transparent 120px,
+                    black 220px,
+                    black calc(100% - 200px),
+                    transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom,
+                    transparent 120px,
+                    black 220px,
+                    black calc(100% - 200px),
+                    transparent 100%);
+        }
+
+        .radio-stack {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* State Classes on Body */
+        body.state-main .playlist-view {
+            transform: translateX(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.state-main .radio-view {
+            transform: translateX(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.state-main #bg-blur-overlay {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.state-playlist .playlist-view {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        body.state-playlist .radio-view {
+            transform: translateX(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.state-playlist #bg-blur-overlay {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        body.state-radio .playlist-view {
+            transform: translateX(-100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.state-radio .radio-view {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        body.state-radio #bg-blur-overlay {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .radio-wheel-item {
+            position: absolute;
+            left: 50%;
+            width: 85%;
+            height: 75px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s, box-shadow 0.4s;
+            background: rgba(10, 10, 10, 0.85);
+            /* Slightly more solid */
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 18px;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+            will-change: transform, opacity;
+            pointer-events: auto;
+            opacity: 0.4;
+            /* Stronger base opacity */
+        }
+
+        .accent-bg {
+            background-color: rgb(var(--primary-color-rgb));
+            transition: background-color 0.5s ease;
+        }
+
+        .accent-bg:hover {
+            background-color: rgb(var(--primary-color-rgb)) !important;
+            filter: brightness(1.2);
+        }
+
+        /* Strong Glow for active items */
+        .radio-wheel-item.accent-bg-lite,
+        .radio-wheel-item.accent-bg-lite-paused {
+            background-color: rgba(15, 15, 15, 0.9) !important;
+            border-color: rgba(var(--primary-color-rgb), 1) !important;
+            box-shadow: 0 0 30px -2px rgba(var(--primary-color-rgb), 0.8) !important;
+            opacity: 1 !important;
+            z-index: 200;
+        }
+
+        .accent-bg-lite-paused {
+            background-color: rgba(var(--primary-color-rgb), 0.2);
+            border-color: rgba(var(--primary-color-rgb), 0.4);
+        }
+
+        /* Styles for collapsed player state */
+        #player.collapsed {
+            transform: translateY(calc(100% - 75px)) !important;
+        }
+
+
+        #player.collapsed #progressWrapper,
+        #player.collapsed #volumeSlider,
+        #player.collapsed .gap-6,
+        #player.collapsed .gap-3 {
+            display: none;
+        }
+
+        #player.collapsed .flex.items-center {
+            padding-bottom: 5px;
+        }
+
+        /* ----- STYLES FOR SEARCH ----- */
+        .search-result-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .search-result-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Modern Radio Stack Styles */
+        /* Removed Redundant Container Styles */
+
+        /* Updated Hidden Rule */
+        .hidden-screen {
+            display: none !important;
+        }
+
+        .radio-stack {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            pointer-events: none;
+            /* Items inside handle events */
+        }
+
+        /* Corrected Radio Wheel Item Positioning */
+
+        .radio-wheel-item.active {
+            border-color: rgba(var(--primary-color-rgb), 0.5);
+            box-shadow: 0 0 25px -5px rgba(var(--primary-color-rgb), 0.6);
+            z-index: 200;
+        }
+
+        .radio-wheel-item:not(.active) {
+            z-index: 150;
+        }
+
+        /* Removed old collapsed styles */
+
+        #bg-blur-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 5;
+            pointer-events: none;
+            background-color: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+            transition: opacity 0.5s ease-in-out;
+            opacity: 1;
+            will-change: opacity, backdrop-filter;
+        }
+
+        body.no-blur #bg-blur-overlay {
+            backdrop-filter: none !important;
+        }
+
+        body.playlist-collapsed #bg-blur-overlay {
+            opacity: 0;
+        }
+
+        /* Styles for collapsed player state */
+        #player.collapsed {
+            transform: translateY(calc(100% - 70px)) !important;
+        }
+
+
+        #player.collapsed #progressWrapper,
+        #player.collapsed #volumeSlider,
+        #player.collapsed .gap-6,
+        #player.collapsed .gap-3 {
+            opacity: 0;
+            pointer-events: none;
+            height: 0;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        #player.collapsed .flex.items-center {
+            padding-bottom: 5px;
+        }
+
+
+        #app {
+            z-index: 10;
+        }
+
+        #bg-blur-overlay {
+            z-index: 5;
+        }
+
+        #image-bg,
+        #video-bg {
+            z-index: 1;
+        }
+
+        #footerFavBtn {
+            text-shadow: 0 0 4px rgba(0, 0, 0, 0.8), 0 0 8px rgba(0, 0, 0, 0.4);
+            filter: drop-shadow(0 0 2px rgba(0, 0, 0, 1));
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0.8;
+        }
+
+        #footerFavBtn:hover {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        #footerFavBtn.text-red-500 {
+            opacity: 1;
+            filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.6));
+        }
+        #eqPanel {
+            --accent: rgb(var(--primary-color-rgb));
+            --lit: color-mix(in srgb, var(--accent), white 44%);
+            width: min(94vw, 460px); max-width: 96vw; max-height: 92vh;
+            margin: auto; padding: clamp(12px, 4vw, 22px);
+            border: 1px solid #ffffff26; border-radius: 24px;
+            color: white; font: 14px system-ui, sans-serif; color-scheme: dark;
+            background: radial-gradient(ellipse at top left, rgba(var(--primary-color-rgb), .23), transparent 62%), #101017;
+            box-shadow: 0 18px 70px #0009; overscroll-behavior: contain;
+        }
+        #eqPanel::backdrop { background: #07061099; backdrop-filter: blur(5px); }
+        #eqPanel form { display: flex; justify-content: space-between; align-items: center; }
+        #eqTitle { font-size: 21px; letter-spacing: -.5px; }
+        #eqPanel button {
+            padding: 10px 18px; border-radius: 22px; background: var(--lit);
+            color: #100e18; font-weight: 700;
+        }
+        #eqPanel select {
+            width: 100%; margin: 18px 0; padding: 12px; font-size: 16px;
+            background: #ffffff0d; border: 1px solid #ffffff24; border-radius: 12px;
+        }
+        #eqPanel option { background: #20202b; }
+        #eqBands {
+            display: grid; grid-template-columns: repeat(10,minmax(0,1fr));
+            background: linear-gradient(#ffffff24,#ffffff24) center/100% 1px no-repeat;
+        }
+        #eqBands label {
+            display: grid; justify-items: center; align-items: center; gap: 10px;
+            grid-template-rows: 18px auto 18px; font: 600 12px system-ui;
+            font-variant-numeric: tabular-nums; color: #d3d1dd;
+        }
+        #eqBands output { color: var(--lit); font-size: 13px; }
+        #eqBands input {
+            writing-mode: vertical-lr; direction: rtl; touch-action: none;
+            width: 100%; min-width: 0; height: clamp(140px, 28vh, 250px);
+            cursor: ns-resize; margin: 0;
+            background: linear-gradient(to top, var(--accent), var(--lit) var(--level), #ffffff24 var(--level))
+                center/6px calc(100% - 14px) no-repeat;
+        }
+        #eqBands input:focus-visible { outline: 2px solid var(--lit); }
+        #eqBands input::-webkit-slider-thumb {
+            width: 19px; height: 14px; border-radius: 5px; background: white;
+            box-shadow: 0 0 0 2px var(--accent), 0 0 15px var(--accent);
+        }
+        #eqBands input::-moz-range-thumb {
+            width: 19px; height: 14px; border-radius: 5px; background: white;
+            box-shadow: 0 0 0 2px var(--accent), 0 0 15px var(--accent);
+        }
+        #eqUnits {
+            display: flex; justify-content: space-between; color: #bbb8c8;
+            font-size: 12px; margin-top: 15px; padding-top: 12px; border-top: 1px solid #ffffff20;
+        }
+        #ambient button { background: #ffffff10; padding: 8px 14px; border-radius: 12px; font-size: 14px; }
+        #bgModal { z-index: 1200; }
+        body.immersive #app { max-width: none; box-shadow: none; }
+        body.immersive #app > :is(header,main,footer), body.immersive #bg-blur-overlay { display: none !important; }
+        #ambient {
+            position: fixed; inset: 0; z-index: 1500; text-align: center;
+            color: white; font-family: system-ui; text-shadow: 0 2px 18px #000;
+        }
+        #clockOptions summary { cursor: pointer; padding: 10px 0; }
+        #settings #opacity { width: 48%; }
+        #clockPreview { display: grid; place-content: center; height: 165px; border-radius: 16px;
+            background: radial-gradient(ellipse at top,rgba(var(--primary-color-rgb),.2),transparent), #090911; }
+        #ambientTime { position: absolute; inset: 7vh 0 auto; --unit: min(10vh, 12vw); }
+        #ambientTime.dial { top: 3vh; }
+        #clockPreview { --unit: min(40px, 9vw); }
+        #ambientTime, #clockPreview { --clockTint: color-mix(in srgb,rgb(var(--primary-color-rgb)),white 34%);
+            font-size: calc(var(--unit) * var(--scale)); font-variant-numeric: tabular-nums;
+            line-height: 1; text-align: center; filter: drop-shadow(0 2px 8px #000b); }
+        .clockFace { position: relative; display: inline-block; vertical-align: middle; }
+        .clockFace svg { height: .85em; width: auto; margin: auto; }
+        .longTime:not(.dial) .clockFace { font-size: .79em; }
+        .dial .clockFace svg { height: 2.75em; }
+        .clockAccent { color: rgb(var(--primary-color-rgb)); fill: currentColor; }
+        .clockFace small { position: absolute; left: 103%; bottom: 0; font-size: .19em; }
+        .clockDate { display: block; margin-top: .9em; font-size: max(11px,.23em); line-height: 1.3;
+            font-weight: 500; letter-spacing: .07em; text-transform: uppercase; }
+        #ambientInfo { position: absolute; inset: auto 6% 14%; overflow-wrap: anywhere; }
+        #ambientInfo strong { font-size: clamp(20px,4vh,44px); }
+        #ambientInfo p { font-size: clamp(15px,2.4vh,28px); }
+        #ambient nav { position: absolute; bottom: 3%; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 8px; white-space: nowrap; padding: 6px; border-radius: 16px;
+            background: #090915bb; transition: opacity .3s; }
+        #ambient.quiet { cursor: none; }
+        #ambient.clean :is(time, #ambientInfo) { display: none; }
+        #ambient.quiet nav { opacity: 0; pointer-events: none; }
+        #weLibrary { margin: auto; width: min(94vw, 580px); max-height: 88vh; overflow: auto;
+            padding: 18px; border-radius: 20px; color: white; font: 15px system-ui; background: #171721; }
+        #weLibrary::backdrop { background: #05050aca; }
+        #weLibrary form { display: flex; align-items: center; justify-content: space-between; }
+        #weStatus { color: #ceccdb; margin: 14px 0; font-size: 14px; }
+        #weItems { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(145px,100%),1fr)); gap: 12px; }
+        #weItems button { background: #ffffff0d; overflow: hidden; border-radius: 12px;
+            padding-bottom: 10px; text-align: left; overflow-wrap: anywhere; }
+        #weItems button:hover { outline: 2px solid rgb(var(--primary-color-rgb)); }
+        #weItems img, #weItems video { width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #080811; }
+        #weItems span { display: block; padding: 8px 10px 0; }
+        #weItems small { padding-left: 10px; color: #bbb9cb; }
+        #weChoose, #weBrowse, #weLibrary form button { padding: 10px; border-radius: 10px;
+            background: rgb(var(--primary-color-rgb)); color: white; font: 600 14px system-ui; }
+        #weChoose { margin: 10px 16px 0; }
+        #weBrowse { margin-top: 16px; }
+    </style>
+    <link rel="stylesheet" href="settings.css">
+</head>
+
+<body class="text-white antialiased">
+
+    <div id="image-bg"></div>
+    <img id="ambientImage" alt="">
+    <video id="video-bg" playsinline autoplay muted loop></video>
+    <div id="bg-blur-overlay"></div>
+    <div id="particles-js"
+        style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; display: none;"></div>
+
+    <div id="app" class="relative flex flex-col h-screen max-w-md mx-auto bg-transparent shadow-2xl overflow-hidden">
+        <canvas id="visualizerCanvas"></canvas>
+        <header class="relative p-4 bg-transparent z-[500] text-center">
+            <div class="flex justify-center items-center gap-2 mb-4">
+                <button id="modePlaylistBtn"
+                    class="accent-bg text-white font-bold py-2 px-5 rounded-full transition-colors">My Music</button>
+                <button id="modeRadioBtn"
+                    class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-5 rounded-full transition-colors">Radio</button>
+                <button id="openEq" aria-label="Equalizer" aria-haspopup="dialog"
+                    class="accent-bg text-white font-bold py-2 px-4 rounded-full">EQ</button>
+            </div>
+            <div class="flex justify-center items-center gap-2 flex-wrap">
+                <button id="togglePlaylistBtn" title="Toggle Playlist"
+                    class="accent-bg text-white font-bold py-3 px-4 rounded-full transition-colors flex-shrink-0">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <label for="audioUpload"
+                    class="accent-bg cursor-pointer text-white font-bold py-3 px-6 rounded-full transition-colors inline-flex items-center gap-2 shadow-lg">
+                    <i class="fas fa-plus"></i>
+                    <span>Add</span>
+                </label>
+                <input type="file" id="audioUpload" accept="audio/*" multiple class="hidden">
+
+                <button id="toggleEqBtn" title="Cycle visualizer / off"
+                    class="accent-bg text-white font-bold py-3 px-4 rounded-full transition-colors flex-shrink-0">
+                    <i class="fas fa-wave-square"></i>
+                </button>
+                <button id="toggleFavoritesBtn" title="Show Favorites"
+                    class="accent-bg text-white font-bold py-3 px-4 rounded-full transition-colors flex-shrink-0">
+                    <i class="fas fa-heart"></i>
+                </button>
+                <button id="changeBgBtn" title="Settings" aria-label="Settings"
+                    class="accent-bg text-white font-bold py-3 px-4 rounded-full transition-colors flex-shrink-0">
+                    <i class="fas fa-gear"></i>
+                </button>
+            </div>
+        </header>
+
+        <main id="mainContent">
+            <div id="playlistContainer" class="playlist-view">
+                <div id="initialMessage"
+                    class="flex flex-col items-center justify-center h-full text-gray-200 text-center pt-20">
+                    <i class="fas fa-upload text-6xl mb-4"></i>
+                    <p class="text-lg">Upload your music</p>
+                    <p class="text-sm">Your playlist is empty</p>
+                </div>
+            </div>
+
+            <div id="radioContainer" class="radio-view">
+                <!-- Stack will be injected here by JS -->
+            </div>
+        </main>
+
+
+        <footer id="player"
+            class="fixed bottom-0 left-0 right-0 bg-black/60 backdrop-blur-2xl border-t border-white/10 p-4 max-w-md mx-auto rounded-t-3xl transition-transform duration-500 ease-out translate-y-full z-30">
+            <!-- Collapse Button will be injected here by JS -->
+            <div class="flex items-center">
+                <span id="currentTrackArt" aria-hidden="true" class="w-16 h-16 rounded-lg mr-4 flex-shrink-0"></span>
+                <div class="flex-grow w-0 min-w-0">
+                    <div id="currentTrackTitleWrapper" class="marquee-wrapper">
+                        <p id="currentTrackTitle" class="font-bold marquee-text">Select a Track</p>
+                    </div>
+                    <p id="currentTrackArtist" class="text-sm text-gray-400 truncate">Nothing is playing</p>
+                </div>
+                <!-- Radio Favorite Toggle -->
+                <button id="footerFavBtn"
+                    class="ml-4 text-white/50 hover:text-red-500 transition-colors text-2xl flex-shrink-0">
+                    <i class="fas fa-heart"></i>
+                </button>
+            </div>
+            <div id="progressWrapper" class="flex items-center gap-2 text-xs text-gray-400 mt-3">
+                <span id="currentTime">0:00</span>
+                <input type="range" id="progressBar" value="0" max="100" class="flex-grow">
+                <span id="totalTime">0:00</span>
+            </div>
+            <div class="flex items-center justify-center gap-6 mt-2">
+                <button id="prevBtn" class="text-gray-300 hover:text-white transition-colors text-2xl"><i
+                        class="fas fa-backward-step"></i></button>
+                <button id="playPauseBtn"
+                    class="accent-bg transition-colors w-16 h-16 rounded-full flex items-center justify-center text-3xl shadow-lg">
+                    <i id="playIcon" class="fas fa-play"></i>
+                    <i id="pauseIcon" class="fas fa-pause hidden"></i>
+                </button>
+                <button id="nextBtn" class="text-gray-300 hover:text-white transition-colors text-2xl"><i
+                        class="fas fa-forward-step"></i></button>
+            </div>
+            <div class="flex items-center gap-3 mt-4 px-6 pb-2">
+                <i class="fas fa-volume-low text-gray-400"></i>
+                <input type="range" id="volumeSlider" min="0" max="100" value="75" class="flex-grow">
+                <i class="fas fa-volume-high text-gray-400"></i>
+            </div>
+            <audio playsinline id="audioPlayer" crossOrigin="anonymous"></audio>
+        </footer>
+    </div>
+
+    <div id="bgModal"
+        class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-gray-900 border border-gray-700 rounded-lg shadow-xl w-full max-w-sm max-h-full flex flex-col">
+            <h2 class="text-lg font-bold p-4 border-b border-gray-700">Select Background</h2>
+            <div class="p-4 border-b border-gray-700">
+                <label for="bgUpload"
+                    class="w-full text-center cursor-pointer bg-green-600 hover:bg-green-500 p-2 rounded-lg transition-colors block">
+                    <i class="fas fa-upload"></i> Upload from device
+                </label>
+                <input type="file" id="bgUpload" accept="image/*,video/*" class="hidden">
+            </div>
+            <button id="weChoose" hidden>Wallpaper Engine · Choose folder</button>
+            <div id="bgGrid" class="grid grid-cols-3 gap-2 p-4 overflow-y-auto"></div>
+            <div class="p-4 border-t border-gray-700">
+                <button id="closeBgModal"
+                    class="w-full bg-red-600 hover:bg-red-500 p-2 rounded-lg transition-colors">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="updateModal"
+        class="fixed bottom-4 left-4 right-4 bg-gray-900 border border-blue-500 rounded-lg shadow-2xl p-4 z-[1000] hidden">
+        <p id="updateMessage" class="text-sm font-semibold mb-2">New version is available!</p>
+        <div id="updateActions" class="flex justify-end gap-2">
+            <button id="closeUpdateModal" class="text-xs text-gray-400 hover:text-white px-2 py-1">Dismiss</button>
+            <button id="restartBtn"
+                class="bg-blue-600 hover:bg-blue-500 text-xs text-white px-3 py-1 rounded hidden">Restart &
+                Install</button>
+        </div>
+    </div>
+
+    <script src="js/particles.min.js"></script>
+    <script src="js/main.js" type="module"></script>
+    <dialog id="weLibrary" aria-labelledby="weTitle">
+        <form method="dialog"><strong id="weTitle">Wallpaper Engine</strong><button>Close</button></form>
+        <p id="weStatus" role="status"></p>
+        <div id="weItems"></div>
+        <button id="weBrowse">Choose another folder</button>
+    </dialog>
+    <dialog id="eqPanel" aria-labelledby="eqTitle">
+        <form method="dialog"><strong id="eqTitle">Equalizer</strong><button>Done</button></form>
+        <select aria-label="EQ preset"></select>
+        <div id="eqBands"></div>
+        <div id="eqUnits"><span>Frequency · Hz</span><span>Gain · −12 to +12 dB</span></div>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settingsTitle">
+        <form method="dialog"><strong id="settingsTitle">Settings</strong><button>Done</button></form>
+        <nav id="settingsNav" aria-label="Settings sections" hidden>
+            <button aria-controls="appearance" aria-pressed="true">Appearance</button>
+            <button aria-controls="streams" aria-pressed="false">Radio</button>
+            <button aria-controls="desktopOptions" aria-pressed="false">Ambient</button>
+            <button aria-controls="shortcuts" aria-pressed="false">Shortcuts</button>
+        </nav>
+        <div class="pages">
+        <section id="appearance">
+        <button id="chooseBg">
+            <svg viewBox="0 0 400 80" preserveAspectRatio="none" fill="none" stroke="currentColor" aria-hidden="true">
+                <path d="M0 39 Q60 44 103 24 T195 46 T291 36 T400 38" opacity=".35"/>
+                <path d="M0 44 C95 44 98 62 160 42 S224 8 268 39 S364 45 400 44" opacity=".55"/>
+                <path d="M0 44 C74 44 90 23 140 42 S195 77 236 39 S306 43 400 43" stroke-width="2"/>
+            </svg>
+            <span>Background <b aria-hidden="true">→</b></span>
+        </button>
+        <label>Wallpaper<select id="wallpaperFit">
+            <option value="fit">Fit</option>
+            <option value="fill">Fill</option>
+            <option value="motion">Parallax</option>
+        </select></label>
+        <label>Visualizer<select id="spectrum">
+            <option value="wave">Wave</option><option value="circular">Circular</option>
+            <option value="bars">Bars</option><option value="off">Off</option>
+        </select></label>
+        <label>Background pulse<input type="checkbox" id="pulseToggle"></label>
+        <details id="iosHelp">
+                <summary>967Player · iPhone</summary>
+                <p id="installTip">Safari → Поделиться → На экран «Домой» → Добавить. Если есть переключатель «Открывать как веб-приложение», включите его.</p>
+                <p id="offlineStatus" role="status">Подготовка офлайн-режима…</p>
+            </details>
+        </section>
+        <section id="streams" hidden>
+            <strong>Add a station</strong>
+            <form id="stationForm" autocomplete="off">
+                <label>Name<input id="stationName" required maxlength="42" placeholder="My radio"></label>
+                <label>Stream URL<input id="stationUrl" type="url" required maxlength="2048" placeholder="https://…" spellcheck="false"></label>
+                <p>Direct HTTPS audio only. The address is saved on this device.</p>
+                <button id="stationSubmit">Check &amp; add</button>
+                <button id="stopCheck" type="button" hidden>Cancel</button>
+            </form>
+            <p id="stationStatus" role="status"></p>
+            <div id="customList"></div>
+        </section>
+        <section id="desktopOptions" hidden>
+            <time id="clockPreview"></time>
+            <div class="wideChoice">
+                <span>Ambient wallpaper<small id="wideName">Same as player</small></span>
+                <button id="wideReset" hidden>Reset</button>
+                <button id="wideChoose">Choose</button>
+                <input type="file" id="wideFile" accept="image/*" hidden>
+            </div>
+            <label>Enable Ambient<input type="checkbox" id="enabled"></label>
+            <label>Show clock<input type="checkbox" id="clock"></label>
+            <details id="clockOptions">
+                <summary>Clock design</summary>
+                <label>Format<select id="format">
+                    <option value="time">Time</option><option value="date">Time + date</option>
+                    <option value="analog">Analog</option>
+                </select></label>
+                <label>Style<select id="face">
+                    <option value="dots">Dot Matrix</option><option value="pixel">Pixel</option>
+                    <option value="digital">Digital</option><option value="minimal">Minimal</option>
+                    <option value="bold">Bold</option><option value="classic">Classic</option>
+                </select></label>
+                <label>Size<select id="size"><option value="0.8">Small</option><option value="1">Medium</option><option value="1.25">Large</option></select></label>
+                <label>12-hour time<input type="checkbox" id="hour12"></label>
+                <label>Seconds<input type="checkbox" id="seconds"></label>
+                <label>Accent color<input type="checkbox" id="accent"></label>
+                <label>Opacity<input id="opacity" type="range" min="30" max="100" step="5"></label>
+            </details>
+            <label>Show track info<input type="checkbox" id="track"></label>
+            <label>Hide controls after<select id="delay">
+                <option value="1">1 s</option><option value="3">3 s</option>
+                <option value="5">5 s</option><option value="10">10 s</option>
+            </select></label>
+        </section>
+        <section id="shortcuts" hidden>
+            <p id="keyHelp" role="status"></p>
+            <div id="bindings"></div>
+            <button id="resetKeys">Reset shortcuts</button>
+        </section>
+        </div>
+    </dialog>
+    <aside id="ambient" hidden>
+        <time id="ambientTime"></time>
+        <div id="ambientInfo"><strong></strong><p></p></div>
+        <nav aria-label="Ambient controls">
+            <button id="clean">Clean</button>
+            <button id="leave">Exit · Esc</button>
+        </nav>
+    </aside>
+</body>
+
+</html>

@@ -1,0 +1,20 @@
+export const builtInRadioStations = [
+    { name: "Ambient Record", genre: "Ambient", streamUrl: "https://radiorecord.hostingradio.ru/ambient96.aacp" },
+    { name: "Record Lo-Fi", genre: "Chill / Lo-Fi", streamUrl: "https://radiorecord.hostingradio.ru/lofi96.aacp" },
+    { name: "Synthwave", genre: "Electronic", streamUrl: "https://synthwave.stream.laut.fm/synthwave" },
+    { name: "Record Mashup", genre: "Mashup", streamUrl: "https://radiorecord.hostingradio.ru/mix96.aacp" },
+    { name: "Fantasy Radio", genre: "Medieval / Folk", streamUrl: "https://stream.laut.fm/fantasyradio", electronOnly: true, noMetadata: true },
+    { name: "Deep House", genre: "House", streamUrl: "https://radiorecord.hostingradio.ru/deep96.aacp" },
+    { name: "Like POP", genre: "Pop Hits", streamUrl: "https://likeradiostream.com/likepop" },
+    { name: "Rock Record", genre: "Rock", streamUrl: "https://radiorecord.hostingradio.ru/rock96.aacp" },
+    { name: "Phonk Record", genre: "Phonk", streamUrl: "https://radiorecord.hostingradio.ru/phonk96.aacp" },
+    { name: "Rap Hits", genre: "Rap / Hip-Hop", streamUrl: "https://radiorecord.hostingradio.ru/rap96.aacp" },
+    { name: "Gothic Radio", genre: "Ethnic / Metal", streamUrl: "https://pub0202.101.ru:8443/stream/pro/aac/64/405", channel101: 405, noMetadata: true },
+    { name: "DFM Rap", genre: "Rap / Hip-Hop", streamUrl: "https://dfm-dfmrap.hostingradio.ru/dfmrap96.aacp", noMetadata: true },
+    { name: "DNB Record", genre: "DnB", streamUrl: "https://radiorecord.hostingradio.ru/drumhits96.aacp" },
+    { name: "DNB Liquid", genre: "Liquid DnB", streamUrl: "https://radiorecord.hostingradio.ru/liquidfunk96.aacp" },
+    { name: "Jazz Radio", genre: "Classic Jazz", streamUrl: "https://jazzradio.ice.infomaniak.ch/jazzradio-high.mp3", noMetadata: true },
+    { name: "Chillout", genre: "Chillout / Lounge", streamUrl: "https://radiorecord.hostingradio.ru/chil96.aacp" },
+    { name: "Techno Record", genre: "Techno", streamUrl: "https://radiorecord.hostingradio.ru/techno96.aacp" },
+    { name: "Future House", genre: "Future House", streamUrl: "https://radiorecord.hostingradio.ru/fut96.aacp" }
+];

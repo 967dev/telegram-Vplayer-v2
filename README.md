@@ -1,5 +1,11 @@
 # 🎵 967Player
 
+## Мобильные версии
+
+- [iPhone · открыть PWA в Safari](https://967dev.github.io/telegram-Vplayer-v2/ios/) — выберите «Поделиться» → «На экран Домой». Для первого запуска и радио нужен интернет.
+- [Android · скачать APK 1.2.0 beta 1](https://github.com/967dev/telegram-Vplayer-v2/releases/tag/android-1.2.0-beta.1) — тестовая сборка.
+- [Windows · стабильная версия](https://github.com/967dev/telegram-Vplayer-v2/releases/latest) — установщик и автоматические обновления.
+
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Version](https://img.shields.io/badge/version-1.0.0-purple.svg)
 ![PWA](https://img.shields.io/badge/PWA-Ready-orange.svg)

@@ -24,6 +24,7 @@
     "build": {
         "appId": "com.967player.app",
         "productName": "967Player",
+        "files": ["**/*", "!ios/**/*"],
         "directories": {
             "output": "dist"
         },
